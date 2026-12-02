@@ -92,7 +92,7 @@ Estas decisiones vienen del pedido de Franco. Este documento no las reabre.
 | ID | Supuesto | Si no se cumple |
 |---|---|---|
 | S-01 | Hay una sola cuenta de AWS para la demo, sin AWS Organizations. | Hay que separar cuentas y revisar el presupuesto. |
-| S-02 | Región de despliegue: `us-east-1` (propuesta por costo y disponibilidad de servicios; ver R-09). | Cambiar la región en CDK y revisar precios y latencia. |
+| S-02 | Región de despliegue: `us-east-2` (Ohio). AWS asigna esta región al proyecto según el país de contacto; ver R-09. | Cambiar la región en CDK y revisar precios y latencia. |
 | S-03 | Un solo operador (Franco), con acceso IAM. | Habría que agregar roles de usuario y auditoría. |
 | S-04 | Los CSV están en UTF-8 y separados por coma. | Se rechazan con `ENCODING_INVALID` o `ROW_FORMAT_INVALID` (RF-02). |
 | S-05 | Cada archivo corresponde a una sola competición, una temporada y una fecha. | Se rechaza el archivo (RF-04). |
@@ -661,7 +661,7 @@ La v1 usa dos tablas. Las dos usan modo on-demand y las claves `pk` y `sk` (amba
 
 ### 8.1 Convenciones
 
-- **Base URL:** `https://<api-id>.execute-api.us-east-1.amazonaws.com`. Las rutas no tienen prefijo: `/uploads`, `/partidos` y `/tabla`.
+- **Base URL:** `https://<api-id>.execute-api.us-east-2.amazonaws.com`. Las rutas no tienen prefijo: `/uploads`, `/partidos` y `/tabla`.
 - **Formato:** JSON en UTF-8. Las fechas de partido van en `YYYY-MM-DD`. Los momentos (`updated_at`, `computed_at`) van en ISO 8601 UTC.
 - **Errores:** todas las respuestas de error de las funciones tienen este formato:
 
@@ -696,13 +696,13 @@ El body no puede pesar más de 1 KB. Cualquier campo que no esté en la tabla re
   "upload_id": "5d2c8f1e-7a3b-4c2d-9e10-8f6a1b2c3d4e",
   "expires_in": 300,
   "upload": {
-    "url": "https://estadisticas-uploads-123456789012-us-east-1.s3.amazonaws.com/",
+    "url": "https://estadisticas-uploads-123456789012-us-east-2.s3.amazonaws.com/",
     "fields": {
       "key": "incoming/5d2c8f1e-7a3b-4c2d-9e10-8f6a1b2c3d4e.csv",
       "Content-Type": "text/csv",
       "policy": "eyJleHBpcmF0aW9uIjogIi4uLiJ9...",
       "x-amz-algorithm": "AWS4-HMAC-SHA256",
-      "x-amz-credential": "AKIA.../20261103/us-east-1/s3/aws4_request",
+      "x-amz-credential": "AKIA.../20261103/us-east-2/s3/aws4_request",
       "x-amz-date": "20261103T120000Z",
       "x-amz-signature": "3c9f..."
     }
@@ -910,7 +910,7 @@ Cada función tiene su propio rol. Ningún rol comparte permisos con otro. Todas
 | `estadisticas-standings-recalc-role` | `dynamodb:Query` sobre partidos y sobre `SYSTEM#SEASONS`. `dynamodb:Query` y `dynamodb:BatchWriteItem` sobre standings (el reemplazo de la tabla usa escrituras por lotes). `sqs:SendMessage` sobre la DLQ (destino de fallo). | Tablas `estadisticas-matches` y `estadisticas-standings`. DLQ. |
 | `estadisticas-github-deploy` (fuera de las funciones) | `sts:AssumeRole` sobre los roles de bootstrap de CDK. | Roles `cdk-hnb659fds-*`. Ver sección 10.6. |
 
-**Excepciones a `Resource: "*"`:** ninguna en la v1. Si se activa la etapa de IA con API externa, habrá una excepción: `kms:Decrypt` sobre la clave administrada `aws/ssm`, limitada con la condición `kms:ViaService = ssm.us-east-1.amazonaws.com` (sección 10.5).
+**Excepciones a `Resource: "*"`:** ninguna en la v1. Si se activa la etapa de IA con API externa, habrá una excepción: `kms:Decrypt` sobre la clave administrada `aws/ssm`, limitada con la condición `kms:ViaService = ssm.us-east-2.amazonaws.com` (sección 10.5).
 
 **Limitación de IAM:** IAM no puede limitar qué atributos de un ítem se escriben. Por eso el `summary_handler` tiene `dynamodb:UpdateItem` sobre toda la tabla de partidos, pero el código solo escribe los campos `summary_*`. Eso se verifica con una prueba (pytest).
 
@@ -992,7 +992,7 @@ Cada función tiene su propio rol. Ningún rol comparte permisos con otro. Todas
 ### 11.3 Entornos y región
 
 - **Un solo entorno, `demo`,** en la cuenta de AWS del operador. No hay entornos de desarrollo y producción separados, por costo y alcance.
-- **Región:** `us-east-1` (S-02, R-09).
+- **Región:** `us-east-2` (S-02, R-09).
 - **Stacks de CDK:**
   - `EstadisticasBaseStack`: proveedor OIDC, rol de despliegue y presupuesto. Se despliega una vez, a mano. Así, destruir la aplicación no rompe el pipeline.
   - `EstadisticasAppStack`: el resto de los recursos (API, Lambdas, tablas, colas, bucket, alarmas, topic de SNS, parámetros de SSM). Lo despliega el pipeline.
@@ -1010,7 +1010,7 @@ Cada función tiene su propio rol. Ningún rol comparte permisos con otro. Todas
 2. Activar MFA en el usuario root. Crear un usuario o rol de operador con MFA, y usarlo para todo lo demás.
 3. Revisar en la consola de Billing los créditos disponibles y la fecha en que termina el plan gratuito.
 4. Instalar AWS CLI y CDK. Autenticarse con el operador (solo en la máquina local).
-5. Hacer `cdk bootstrap` en `us-east-1`, con la política de ejecución acotada (sección 10.6).
+5. Hacer `cdk bootstrap` en `us-east-2`, con la política de ejecución acotada (sección 10.6).
 6. Desplegar `EstadisticasBaseStack`. Crea el proveedor OIDC, el rol de despliegue y el presupuesto de AWS Budgets (propuesto). Conviene que el presupuesto exista antes de desplegar la aplicación.
 7. Cargar en GitHub las variables `AWS_ACCOUNT_ID`, `AWS_REGION` y `AWS_DEPLOY_ROLE_ARN`.
 8. Hacer push a `main`, para que `deploy.yml` despliegue `EstadisticasAppStack`.
@@ -1020,7 +1020,7 @@ Cada función tiene su propio rol. Ningún rol comparte permisos con otro. Todas
 ### 11.6 Smoke test
 
 ```bash
-python scripts/smoke_test.py --api-url "https://<api-id>.execute-api.us-east-1.amazonaws.com"
+python scripts/smoke_test.py --api-url "https://<api-id>.execute-api.us-east-2.amazonaws.com"
 ```
 
 El script usa las credenciales del operador para firmar `POST /uploads` (SigV4). Hace lo descrito en RF-16 y muestra el tiempo de cada etapa. Si todo pasa, termina con código 0 y la línea `OK`.
@@ -1030,25 +1030,25 @@ El script usa las credenciales del operador para firmar `POST /uploads` (SigV4).
 - **Recalcular la tabla a mano:**
 
   ```bash
-  aws lambda invoke --function-name estadisticas-standings-recalc --region us-east-1 salida.json
+  aws lambda invoke --function-name estadisticas-standings-recalc --region us-east-2 salida.json
   ```
 
 - **Ver los logs de una ingesta:**
 
   ```bash
-  aws logs tail /aws/lambda/estadisticas-ingest --since 1h --region us-east-1
+  aws logs tail /aws/lambda/estadisticas-ingest --since 1h --region us-east-2
   ```
 
 - **Ver el reporte de un archivo:**
 
   ```bash
-  aws s3 cp s3://<bucket>/reports/<upload_id>.json - --region us-east-1
+  aws s3 cp s3://<bucket>/reports/<upload_id>.json - --region us-east-2
   ```
 
 - **Reprocesar un archivo rechazado** (después de corregirlo, subirlo con el mismo `upload_id`): copiar el archivo a `incoming/`. El evento de S3 dispara la ingesta de nuevo, y como es idempotente, no duplica nada.
 
   ```bash
-  aws s3 cp s3://<bucket>/rejected/<upload_id>.csv s3://<bucket>/incoming/<upload_id>.csv --region us-east-1
+  aws s3 cp s3://<bucket>/rejected/<upload_id>.csv s3://<bucket>/incoming/<upload_id>.csv --region us-east-2
   ```
 
 - **Revisar la DLQ:** en la consola de SQS, usar "Poll for messages" sobre `estadisticas-dlq`. Para reenviar mensajes a su cola de origen, usar el redrive de SQS desde la consola.
@@ -1057,8 +1057,8 @@ El script usa las credenciales del operador para firmar `POST /uploads` (SigV4).
 
 1. Destruir la aplicación: `cdk destroy EstadisticasAppStack`. Las tablas, el bucket y los grupos de logs se crean con política de borrado `DESTROY`, así que el stack los elimina. El bucket se vacía antes con `autoDeleteObjects`, que crea una función auxiliar de CDK de costo mínimo. Las colas, las Lambdas y la API se borran como parte del stack.
 2. Si ya no hace falta el pipeline: `cdk destroy EstadisticasBaseStack`. El proveedor OIDC es de toda la cuenta: si otro proyecto lo usa, no lo borres.
-3. Lo que CDK no borra: el stack `CDKToolkit` y su bucket de assets (`cdk-hnb659fds-assets-<cuenta>-us-east-1`). Vaciar el bucket y borrar el stack desde la consola de CloudFormation.
-4. Revisar la consola en `us-east-1`: buckets de S3, tablas, colas, grupos de logs, alarmas, topic de SNS, parámetros de SSM, presupuesto y el rol de operador.
+3. Lo que CDK no borra: el stack `CDKToolkit` y su bucket de assets (`cdk-hnb659fds-assets-<cuenta>-us-east-2`). Vaciar el bucket y borrar el stack desde la consola de CloudFormation.
+4. Revisar la consola en `us-east-2`: buckets de S3, tablas, colas, grupos de logs, alarmas, topic de SNS, parámetros de SSM, presupuesto y el rol de operador.
 5. Revisar Cost Explorer al día siguiente. Los cargos aparecen con demora.
 6. En GitHub, borrar las variables cargadas en el paso 7 de la sección 11.5 si el proyecto se cierra.
 
@@ -1140,7 +1140,7 @@ Cuando termine el plan de 6 meses o se agoten los créditos, el costo pasa a ser
 | R-06 | S3 y SQS entregan eventos más de una vez. | Duplicados. | Idempotencia (sección 9.6). |
 | R-07 | Nadie revisa la DLQ. | Fallos silenciosos. | Alarma por email (propuesta de SNS) y revisión durante la demo. |
 | R-08 | El bootstrap de CDK da permisos de administrador por defecto. | Un error en el pipeline tendría alcance total en la cuenta. | Política de ejecución acotada (sección 10.6), OIDC con condiciones y deploy solo desde `main`. |
-| R-09 | Región y precios: `us-east-1` es la propuesta. | Costo y latencia variables. | Medir la latencia desde Argentina en la demo (NFR-04). Verificar precios de la región antes de implementar. |
+| R-09 | Región y precios: `us-east-2` es la región que AWS asignó al proyecto. | Costo y latencia variables. | Medir la latencia desde Argentina en la demo (NFR-04). Verificar precios de la región antes de implementar. |
 | R-10 | DynamoDB no tiene recuperación a un punto en el tiempo (PITR). | Pérdida de datos si se borra una tabla por error. | Aceptable en demo. Los CSV se conservan en `processed/` por 30 días, y el operador guarda una copia local para reprocesar después. |
 | R-11 | La tabla se recalcula una vez por día. | Después de una carga, la tabla muestra datos viejos. | Recálculo manual antes de presentar (sección 11.7). Propuesta D-05. |
 | R-12 | Costo y proveedor de la IA (etapa 2). | Costo variable y dependencia de un proveedor. | Límite de llamadas por día, modo `template` por defecto y decisión de proveedor antes de la etapa (D-04). |
@@ -1166,7 +1166,7 @@ Estas decisiones las tomó el documento para cerrar detalles que no estaban en e
 
 | ID | Propuesta | Sección | Si no se aprueba |
 |---|---|---|---|
-| P-01 | Región `us-east-1`. | S-02 | Cambiar la región en CDK y revisar precios (R-09). |
+| P-01 | Región `us-east-2` (Ohio), asignada por AWS al proyecto. | S-02 | Cambiar la región en CDK y revisar precios (R-09). |
 | P-02 | `POST /uploads` con firma IAM (SigV4). | 10.1 | Se necesitaría un autorizador Lambda o JWT, con costo y piezas extra. |
 | P-03 | Presigned POST con condiciones de tamaño y tipo. | RF-01 | Con presigned PUT, S3 no impone el tamaño de forma directa: solo lo controla la ingesta, después de que el archivo ya se subió. |
 | P-04 | Cuota de 20 subidas por día y límite de tasa de 5 por segundo con ráfaga de 10. | NFR-02 | Sin cuota, un abuso podría generar costo. |
@@ -1266,3 +1266,4 @@ Archivo `reports/<upload_id>.json`. Ejemplo de un archivo rechazado por una fech
 |---|---|---|
 | 0.1 | 2026-11-03 | Borrador inicial para aprobación. Decisiones D-01 a D-04 resueltas con las respuestas de Franco. |
 | 0.2 | 2026-11-03 | ERS aprobado por Franco. Implementación local: dominio (validación, tabla, resúmenes), handlers con moto, stacks de CDK y workflows de GitHub Actions. Ajustes respecto del texto: fixture de la tabla en tres archivos (S-05), nombres de columna sin distinguir mayúsculas, permisos de DynamoDB de ingesta y recálculo (10.2). Pendiente: despliegue en AWS, creación del repositorio y cuenta de AWS, y confirmar D-05 y el nombre de la cola (`estadisticas-summary`). |
+| 0.3 | 2026-11-05 | Región cambiada de us-east-1 a us-east-2 (Ohio), porque AWS asignó esa región al proyecto de AWS Settings. Se actualizan S-02, R-09, P-01 y todas las referencias de región en el código, las pruebas, el contrato OpenAPI y el ERS. |

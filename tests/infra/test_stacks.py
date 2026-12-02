@@ -9,7 +9,7 @@ from aws_cdk.assertions import Match, Template
 from infra.app_stack import AppStack
 from infra.base_stack import BaseStack
 
-ENV = cdk.Environment(account="123456789012", region="us-east-1")
+ENV = cdk.Environment(account="123456789012", region="us-east-2")
 FORBIDDEN_TYPES = {
     "AWS::EC2::Instance",
     "AWS::EC2::NatGateway",

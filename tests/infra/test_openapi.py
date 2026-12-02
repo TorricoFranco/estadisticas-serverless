@@ -15,7 +15,7 @@ OPENAPI = Path(__file__).resolve().parents[2] / "docs" / "openapi.yaml"
 @pytest.fixture(scope="module")
 def cdk_routes(tmp_path_factory) -> set[tuple[str, str]]:
     app = cdk.App(outdir=str(tmp_path_factory.mktemp("openapi")))
-    stack = AppStack(app, "EstadisticasAppStack", env=cdk.Environment(region="us-east-1"))
+    stack = AppStack(app, "EstadisticasAppStack", env=cdk.Environment(region="us-east-2"))
     routes = Template.from_stack(stack).find_resources("AWS::ApiGatewayV2::Route")
     return {tuple(route["Properties"]["RouteKey"].split(" ", 1)) for route in routes.values()}
 

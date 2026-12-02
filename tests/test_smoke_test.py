@@ -6,7 +6,7 @@ import smoke_test
 def test_wrong_url_fails_with_a_clear_message(monkeypatch, capsys):
     monkeypatch.setenv("AWS_ACCESS_KEY_ID", "testing")
     monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "testing")
-    monkeypatch.setenv("AWS_DEFAULT_REGION", "us-east-1")
+    monkeypatch.setenv("AWS_DEFAULT_REGION", "us-east-2")
 
     code = smoke_test.main(["--api-url", "http://127.0.0.1:9", "--timeout", "5"])
 

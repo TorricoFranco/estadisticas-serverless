@@ -15,7 +15,7 @@ def main() -> None:
     if not github_repo:
         raise ValueError("Falta el contexto github_repo, por ejemplo: -c github_repo=owner/repo")
     alert_email = app.node.try_get_context("alert_email")
-    env = cdk.Environment(region="us-east-1")
+    env = cdk.Environment(region="us-east-2")
 
     BaseStack(
         app,

@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-REGION = "us-east-1"
+REGION = "us-east-2"
 BUCKET = "estadisticas-uploads-test"
 MATCHES_TABLE = "estadisticas-matches"
 STANDINGS_TABLE = "estadisticas-standings"

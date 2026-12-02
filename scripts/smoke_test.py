@@ -1,7 +1,7 @@
 """Smoke test de la demo desplegada (RF-16 del ERS).
 
 Sube una fecha de ejemplo, espera a que sus partidos tengan resumen y consulta la tabla.
-Uso: python scripts/smoke_test.py --api-url https://<api-id>.execute-api.us-east-1.amazonaws.com
+Uso: python scripts/smoke_test.py --api-url https://<api-id>.execute-api.us-east-2.amazonaws.com
 Las credenciales de AWS salen de la cadena normal de boto3 (perfil, variables o rol).
 """
 
@@ -19,7 +19,7 @@ import boto3
 from botocore.auth import SigV4Auth
 from botocore.awsrequest import AWSRequest
 
-REGION = "us-east-1"
+REGION = "us-east-2"
 COMPETITION = "liga-profesional"
 SEASON = 2026
 MATCHDAY = 5

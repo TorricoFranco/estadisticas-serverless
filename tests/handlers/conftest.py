@@ -25,7 +25,7 @@ def aws(monkeypatch):
         reset_clients()
         clear_parameter_cache()
         s3 = boto3.client("s3", region_name=REGION)
-        s3.create_bucket(Bucket=BUCKET)
+        s3.create_bucket(Bucket=BUCKET, CreateBucketConfiguration={"LocationConstraint": REGION})
         dynamodb = boto3.client("dynamodb", region_name=REGION)
         for table in (MATCHES_TABLE, STANDINGS_TABLE):
             dynamodb.create_table(

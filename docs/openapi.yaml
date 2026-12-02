@@ -6,7 +6,7 @@ info:
     API de partidos y tabla de posiciones. Contrato de la sección 8 del ERS.
     Las rutas no tienen prefijo. Los errores usan el formato {"error": {...}}.
 servers:
-  - url: https://{api_id}.execute-api.us-east-1.amazonaws.com
+  - url: https://{api_id}.execute-api.us-east-2.amazonaws.com
     variables:
       api_id:
         default: example

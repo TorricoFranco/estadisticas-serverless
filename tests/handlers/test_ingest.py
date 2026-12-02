@@ -105,7 +105,7 @@ def test_changed_score_updates_only_that_match_and_requests_a_new_summary(aws):
 
 def test_failed_queue_send_is_retried_by_the_next_run(aws, monkeypatch):
     key = put_upload(aws.s3, UPLOAD, fixture_bytes("fecha-05-valida.csv"))
-    missing_queue = "https://sqs.us-east-1.amazonaws.com/123456789012/no-existe"
+    missing_queue = "https://sqs.us-east-2.amazonaws.com/123456789012/no-existe"
     monkeypatch.setenv("SUMMARY_QUEUE_URL", missing_queue)
 
     with pytest.raises(ClientError):
