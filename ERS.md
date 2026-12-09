@@ -945,7 +945,7 @@ Cada función tiene su propio rol. Ningún rol comparte permisos con otro. Todas
 - **Proveedor OIDC:** `token.actions.githubusercontent.com`, creado una vez por cuenta en `EstadisticasBaseStack`.
 - **Política de confianza del rol `estadisticas-github-deploy`:**
   - `token.actions.githubusercontent.com:aud` igual a `sts.amazonaws.com`.
-  - `token.actions.githubusercontent.com:sub` igual a `repo:<owner>/<repo>:ref:refs/heads/main`. Solo la rama `main` puede asumir el rol.
+  - `token.actions.githubusercontent.com:sub` igual a `repo:<owner>@<owner_id>/<repo>@<repo_id>:ref:refs/heads/main`. Solo la rama `main` puede asumir el rol. El repositorio usa sub inmutable de GitHub, así que el claim lleva los IDs numéricos del dueño y del repositorio (fijados en `infra/base_stack.py`). Con el formato por nombre, AWS rechaza el token.
 - **Pull requests:** no asumen el rol. Solo corren pruebas y `cdk synth`, sin credenciales de AWS.
 - **Permisos del rol:** solo `sts:AssumeRole` sobre los roles de bootstrap de CDK (`cdk-hnb659fds-*`).
 - **Permisos del bootstrap:** por defecto, CDK asigna permisos de administrador al rol de ejecución de CloudFormation. Recomendado: usar `--cloudformation-execution-policies` con una política acotada a los servicios del proyecto (R-08).
@@ -1267,3 +1267,4 @@ Archivo `reports/<upload_id>.json`. Ejemplo de un archivo rechazado por una fech
 | 0.1 | 2026-11-03 | Borrador inicial para aprobación. Decisiones D-01 a D-04 resueltas con las respuestas de Franco. |
 | 0.2 | 2026-11-03 | ERS aprobado por Franco. Implementación local: dominio (validación, tabla, resúmenes), handlers con moto, stacks de CDK y workflows de GitHub Actions. Ajustes respecto del texto: fixture de la tabla en tres archivos (S-05), nombres de columna sin distinguir mayúsculas, permisos de DynamoDB de ingesta y recálculo (10.2). Pendiente: despliegue en AWS, creación del repositorio y cuenta de AWS, y confirmar D-05 y el nombre de la cola (`estadisticas-summary`). |
 | 0.3 | 2026-11-05 | Región cambiada de us-east-1 a us-east-2 (Ohio), porque AWS asignó esa región al proyecto de AWS Settings. Se actualizan S-02, R-09, P-01 y todas las referencias de región en el código, las pruebas, el contrato OpenAPI y el ERS. |
+| 0.4 | 2026-12-02 | Primer despliegue en GitHub Actions: AWS rechazó asumir el rol porque el repositorio usa sub inmutable de OIDC (`repo:<owner>@<id>/<repo>@<id>:...`) y la política de confianza esperaba el formato por nombre. Se actualiza la condición de `sub` (10.6), `infra/base_stack.py` y sus pruebas. |

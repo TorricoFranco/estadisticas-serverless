@@ -7,7 +7,7 @@ import pytest
 from aws_cdk.assertions import Match, Template
 
 from infra.app_stack import AppStack
-from infra.base_stack import BaseStack
+from infra.base_stack import GITHUB_OWNER_ID, GITHUB_REPO_ID, BaseStack
 
 ENV = cdk.Environment(account="123456789012", region="us-east-2")
 FORBIDDEN_TYPES = {
@@ -195,9 +195,11 @@ def test_deploy_role_only_accepts_the_main_branch_of_the_repo(base_template):
     )
     trust = json.dumps(deploy["Properties"]["AssumeRolePolicyDocument"])
 
-    assert "repo:owner/repo:ref:refs/heads/main" in trust
+    assert f"repo:owner@{GITHUB_OWNER_ID}/repo@{GITHUB_REPO_ID}:ref:refs/heads/main" in trust
     assert "sts.amazonaws.com" in trust
     assert "repo:owner/repo:*" not in trust
+    # El formato por nombre ya no sirve: el repositorio usa sub inmutable.
+    assert "repo:owner/repo:ref:refs/heads/main" not in trust
 
 
 def test_base_stack_creates_no_access_keys(base_template):

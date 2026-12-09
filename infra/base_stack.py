@@ -8,6 +8,17 @@ from constructs import Construct
 GITHUB_HOST = "token.actions.githubusercontent.com"
 DEPLOY_ROLE_NAME = "estadisticas-github-deploy"
 BUDGET_NAME = "estadisticas-monthly-budget"
+# Este repositorio usa sub inmutable: GitHub pone los IDs numéricos del dueño y del
+# repositorio en el claim `sub`. Confiar en los IDs, y no solo en el nombre, impide que un
+# repositorio nuevo con el mismo nombre asuma el rol.
+GITHUB_OWNER_ID = 130510667
+GITHUB_REPO_ID = 1445678944
+
+
+def _main_branch_sub(github_repo: str) -> str:
+    """Devuelve el claim sub de GitHub para la rama main, con el formato inmutable."""
+    owner, repo = github_repo.split("/")
+    return f"repo:{owner}@{GITHUB_OWNER_ID}/{repo}@{GITHUB_REPO_ID}:ref:refs/heads/main"
 
 
 class BaseStack(Stack):
@@ -39,7 +50,7 @@ class BaseStack(Stack):
                 conditions={
                     "StringEquals": {f"{GITHUB_HOST}:aud": "sts.amazonaws.com"},
                     # Solo la rama main de este repositorio puede desplegar.
-                    "StringLike": {f"{GITHUB_HOST}:sub": f"repo:{github_repo}:ref:refs/heads/main"},
+                    "StringLike": {f"{GITHUB_HOST}:sub": _main_branch_sub(github_repo)},
                 },
             ),
         )
