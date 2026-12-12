@@ -273,7 +273,7 @@ class AppStack(Stack):
             threshold=5,
         ).add_alarm_action(alert)
 
-        CfnOutput(self, "ApiUrl", value=api.url or "")
+        CfnOutput(self, "ApiUrl", value=api.api_endpoint)
         CfnOutput(self, "UploadsBucketName", value=bucket.bucket_name)
         CfnOutput(self, "SummaryQueueUrl", value=summary_queue.queue_url)
 

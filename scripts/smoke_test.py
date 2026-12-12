@@ -18,6 +18,7 @@ from pathlib import Path
 import boto3
 from botocore.auth import SigV4Auth
 from botocore.awsrequest import AWSRequest
+from botocore.exceptions import ClientError
 
 REGION = "us-east-2"
 COMPETITION = "liga-profesional"
@@ -25,6 +26,7 @@ SEASON = 2026
 MATCHDAY = 5
 EXPECTED_MATCHES = 5  # Partidos de tests/fixtures/fecha-05-valida.csv.
 FIXTURE = Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "fecha-05-valida.csv"
+RECALC_FUNCTION = "estadisticas-standings-recalc"  # Recalcula la tabla a mano (ERS 11.7).
 
 
 class SmokeTestError(Exception):
@@ -58,6 +60,7 @@ def _run(api: str, timeout: int) -> None:
     _wait_for_summaries(api, timeout)
     print(f"Partidos con resumen READY en {time.monotonic() - waited:.1f} s.")
 
+    _recalculate_standings()
     table = _get_json(f"{api}/tabla?{_season_query()}")
     if not table.get("items"):
         raise SmokeTestError("GET /tabla no devolvió equipos para la temporada de ejemplo.")
@@ -99,6 +102,18 @@ def _wait_for_summaries(api: str, timeout: int) -> None:
                 f"READY (se esperaban {EXPECTED_MATCHES}). Revisar los logs de la ingesta."
             )
         time.sleep(5)
+
+
+def _recalculate_standings() -> None:
+    """Recalcula la tabla a mano (ERS 11.7). La ingesta no la actualiza."""
+    client = boto3.Session(region_name=REGION).client("lambda")
+    try:
+        response = client.invoke(FunctionName=RECALC_FUNCTION, InvocationType="RequestResponse")
+    except ClientError as error:
+        raise SmokeTestError(f"No se pudo invocar {RECALC_FUNCTION}: {error}") from None
+    if response.get("FunctionError"):
+        raise SmokeTestError(f"{RECALC_FUNCTION} falló. Revisar su log en CloudWatch.")
+    print("Tabla recalculada a mano.")
 
 
 def _season_query() -> str:
