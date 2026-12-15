@@ -3,11 +3,11 @@
 | Campo | Valor |
 |---|---|
 | Nombre de trabajo | `estadisticas-serverless` |
-| Versión del documento | 0.1, borrador para aprobación |
-| Fecha | 2026-11-03 |
-| Estado | Pendiente de aprobación de Franco. No se implementa nada hasta que se apruebe. |
+| Versión del documento | 0.5 |
+| Última actualización | 2026-12-15 |
+| Estado | Aprobado por Franco el 2026-11-03. La versión 1 está desplegada en AWS desde el 2026-12-12. |
 | Relación con ChiquiMafias | Proyecto independiente. No comparte código, cuentas, tablas ni infraestructura con `chiquimafias/`. |
-| Ubicación prevista | `C:\Users\Franco\Desktop\fullstack\estadisticas-serverless\ERS.md` |
+| Repositorio | `TorricoFranco/estadisticas-serverless`, rama `main` |
 
 ## Índice
 
@@ -97,7 +97,7 @@ Estas decisiones vienen del pedido de Franco. Este documento no las reabre.
 | S-04 | Los CSV están en UTF-8 y separados por coma. | Se rechazan con `ENCODING_INVALID` o `ROW_FORMAT_INVALID` (RF-02). |
 | S-05 | Cada archivo corresponde a una sola competición, una temporada y una fecha. | Se rechaza el archivo (RF-04). |
 | S-06 | Volumen de demo: decenas de partidos por fecha y cientos por temporada. | Revisar el recálculo de la tabla (R-05). |
-| S-07 | Runtime de Lambda: Python 3.12 o 3.13, el que esté soportado al momento de implementar. | Ajustar la versión en CDK y en las pruebas. |
+| S-07 | Runtime de Lambda: Python 3.12, la misma versión que usa la CI. | Ajustar la versión en CDK y en las pruebas. |
 
 ## 2. Glosario
 
@@ -134,11 +134,11 @@ Estas decisiones vienen del pedido de Franco. Este documento no las reabre.
 | Amazon EventBridge | Programador que dispara el recálculo de la tabla una vez por día. |
 | Amazon CloudWatch | Guarda los logs de las Lambdas (7 días), mide errores y tiene las alarmas (DLQ, errores de Lambda y errores 5xx de la API). |
 | AWS IAM | Define los permisos: un rol por función Lambda, el rol de despliegue de GitHub y el proveedor OIDC de GitHub. |
-| AWS Systems Manager Parameter Store | Guarda la configuración (por ejemplo, la temporada por defecto o el modo del resumen). Los valores sensibles van como SecureString. |
+| AWS Systems Manager Parameter Store | Guarda la configuración (el límite diario de subidas y el modo del resumen). Los valores sensibles van como SecureString. |
 | AWS CloudFormation | Crea, actualiza y borra los recursos a partir de la plantilla que genera CDK. |
 | AWS CDK (Python) | Librería para describir la infraestructura en código Python. No es un servicio, pero genera la plantilla de CloudFormation. |
-| AWS Budgets (propuesto) | Envía alertas cuando el gasto se acerca al objetivo de USD 1. No está en la lista original; ver sección 12. |
-| Amazon SNS (propuesto) | Envía por email las alarmas de CloudWatch. No está en la lista original; ver RF-11. |
+| AWS Budgets | Envía alertas cuando el gasto se acerca al objetivo de USD 1. Se sumó a la lista original con P-06; ver sección 12. |
+| Amazon SNS | Envía por email las alarmas de CloudWatch. Se sumó a la lista original con P-06; ver RF-11. |
 | Amazon Bedrock (solo etapa de IA) | Acceso administrado a modelos de IA. Solo si se activa la etapa de IA (D-04). |
 | Amazon Athena (solo etapa aparte) | Consultas SQL sobre los CSV de S3. Fuera de la v1 (D-03). |
 
@@ -352,7 +352,7 @@ Cada requisito indica los casos de uso que lo usan. El criterio de aceptación e
 - **Descripción:**
   - **Cola de resúmenes (SQS):** visibilidad de 180 segundos, `maxReceiveCount` de 3 y retención de 4 días. Al superar el máximo, el mensaje va a la DLQ.
   - **Lambdas invocadas de forma asíncrona** (ingesta por S3 y recálculo por EventBridge): AWS reintenta automáticamente (por defecto, 2 veces). Si el último intento falla, el evento va a la DLQ como destino de fallo.
-  - **DLQ única** (`estadisticas-dlq`): retención de 14 días. Una alarma de CloudWatch pasa a `ALARM` cuando hay al menos 1 mensaje visible. La alarma notifica a un topic de SNS con suscripción por email (propuesta, ver sección 2.2).
+  - **DLQ única** (`estadisticas-dlq`): retención de 14 días. Una alarma de CloudWatch pasa a `ALARM` cuando hay al menos 1 mensaje visible. La alarma notifica a un topic de SNS con suscripción por email (P-06).
   - **Errores de validación no son fallas técnicas:** un CSV inválido no reintenta ni va a la DLQ. Se resuelve con el reporte (RF-07 y RF-08).
 - **Criterio de aceptación:**
   - Un mensaje que hace fallar el handler tres veces termina en la DLQ (pytest con la configuración de la cola; AWS real para el flujo completo).
@@ -392,10 +392,11 @@ Cada requisito indica los casos de uso que lo usan. El criterio de aceptación e
 
 ### RF-16 · Smoke test de la demo (sección 11.6)
 
-- **Descripción:** el script `scripts/smoke_test.py` recibe la URL de la API y hace lo siguiente: pide una URL de subida, sube `tests/fixtures/fecha-05-valida.csv`, espera hasta 3 minutos a que los partidos aparezcan en `GET /partidos`, verifica que sus resúmenes estén en `READY`, y consulta `GET /tabla`. Devuelve código 0 si todo se cumple y un mensaje claro si algo falla.
+- **Descripción:** el script `scripts/smoke_test.py` recibe la URL de la API y hace lo siguiente: pide una URL de subida, sube `tests/fixtures/fecha-05-valida.csv`, espera hasta 3 minutos a que los partidos aparezcan en `GET /partidos`, verifica que sus resúmenes estén en `READY`, invoca `estadisticas-standings-recalc` para recalcular la tabla, y consulta `GET /tabla`. El recálculo es necesario porque la ingesta no actualiza la tabla (RF-14). Devuelve código 0 si todo se cumple y un mensaje claro si algo falla.
 - **Criterio de aceptación:**
   - Después de un despliegue limpio, el script termina con código 0 (AWS real).
   - Con una URL incorrecta, el script termina con código distinto de 0 y un mensaje que dice qué falló (pytest con la URL simulada).
+  - Si el recálculo falla, el script termina con un mensaje que nombra la función (pytest con un cliente simulado).
 
 ## 5. Requisitos no funcionales
 
@@ -410,7 +411,7 @@ Cada requisito indica los casos de uso que lo usan. El criterio de aceptación e
 | NFR-07 | Observabilidad | Logs JSON por evento con `timestamp`, `level`, `function`, `event` y, según el caso, `upload_id`, `match_id`, `request_id`, `duration_ms` o `error_code`. Retención de logs de 7 días en todos los grupos (C-06). Alarmas: DLQ con mensajes visibles, errores de cada Lambda y errores 5xx de la API. | Test de CDK sobre retención y alarmas. Revisión de un log de ingesta real. |
 | NFR-08 | Disponibilidad y tolerancia a fallos | No hay SLA. La demo debe estar disponible durante las presentaciones. Las escrituras son idempotentes (RF-05, RF-06, RF-09, RF-14). Ninguna función guarda estado entre invocaciones. | Pruebas de reintento y de mensajes duplicados (pytest con moto). |
 | NFR-09 | Calidad y mantenibilidad | `ruff` sin errores. Tipado en el código de dominio. Cobertura de pytest de al menos 85 % en validación, normalización, tabla e IDs, y de 70 % en el total. Dependencias con versión fija. | `ruff check` y `pytest --cov` en la CI. |
-| NFR-10 | Reproducibilidad | Todo recurso se crea con CDK. No hay cambios manuales en la consola, salvo el bootstrap de CDK y, si se usa IA, la habilitación del modelo en el proveedor (si lo requiere). Un despliegue en una cuenta limpia no necesita pasos manuales adicionales. | `cdk synth` dos veces da la misma plantilla. `cdk diff` sin cambios después de un despliegue. |
+| NFR-10 | Reproducibilidad | Todo recurso se crea con CDK. No hay cambios manuales en la consola, salvo el bootstrap de CDK, la confirmación del email de SNS y, si se usa IA, la habilitación del modelo en el proveedor (si lo requiere). Un despliegue en una cuenta limpia no necesita pasos manuales adicionales. | `cdk synth` dos veces da la misma plantilla. `cdk diff` sin cambios después de un despliegue. |
 | NFR-11 | Privacidad | Los datos son estadísticas públicas de partidos. El sistema no pide ni guarda datos personales. No se habilitan los logs de acceso de API Gateway en la v1. | Revisión del modelo de datos y de la configuración de logs. |
 | NFR-12 | Idioma | Mensajes de error, reportes y resúmenes en español. Identificadores, recursos y campos en inglés. | Revisión manual de las respuestas de ejemplo. |
 
@@ -442,7 +443,7 @@ S3 bucket  incoming/<upload_id>.csv  ──(ObjectCreated)──►  Lambda inge
                                          SQS estadisticas-dlq  ◄──  destino de fallo de Lambda ingest y standings
                                                               │
                                                               ▼
-                                         Alarma CloudWatch ──► SNS (propuesto) ──► email
+                                         Alarma CloudWatch ──► SNS ──► email
 
 EventBridge (diario, 06:00 UTC) ──► Lambda standings_recalc_handler ──► lee DynamoDB matches, escribe DynamoDB standings
 
@@ -492,7 +493,7 @@ El orden importa: los pasos 6 y 7 se hacen antes de archivar. Si la ingesta fall
 | `standings_recalc_handler` | EventBridge (cron) y manual | 256 MB | 60 s | Reservada: 1 | DLQ `estadisticas-dlq` |
 
 Notas:
-- Runtime: Python 3.12 o 3.13 (S-07). Los valores de memoria y timeout se ajustan con mediciones en la demo.
+- Runtime: Python 3.12 (S-07). Los valores de memoria y timeout se ajustan con mediciones en la demo.
 - El lote de 1 mensaje simplifica los reintentos: un mensaje que falla no afecta a otros.
 - La concurrencia reservada depende de la cuota de Lambda de la cuenta (R-17).
 - Las funciones de la API no comparten rol con las funciones que escriben (sección 10.2).
@@ -510,8 +511,8 @@ Notas:
 | Regla de EventBridge | `estadisticas-daily-standings` | `cron(0 6 * * ? *)`, que equivale a las 03:00 de Argentina. |
 | Grupos de logs | `/aws/lambda/estadisticas-<función>` | Creados en CDK. Retención de 7 días. Se eliminan con `cdk destroy`. |
 | Alarmas | `estadisticas-dlq-visible`, `estadisticas-<función>-errors`, `estadisticas-api-5xx` | DLQ: período de 1 minuto. Errores y 5xx: período de 5 minutos. |
-| Topic de SNS (propuesto) | `estadisticas-alerts` | Suscripción por email del operador. |
-| Presupuesto (propuesto) | `estadisticas-monthly-budget` | USD 1 al mes, con las alertas de NFR-02. |
+| Topic de SNS | `estadisticas-alerts` | Suscripción por email del operador. |
+| Presupuesto | `estadisticas-monthly-budget` | USD 1 al mes, con las alertas de NFR-02. |
 | Parámetros de SSM | `/estadisticas/upload/daily-limit` = `20`; `/estadisticas/summary/mode` = `template` | Tipo String. Sin SecureString en la v1. |
 | Rol de despliegue de GitHub | `estadisticas-github-deploy` | Asumido por OIDC (sección 10.6). |
 | Proveedor OIDC de GitHub | `token.actions.githubusercontent.com` | Se crea una vez por cuenta, en un stack propio (sección 11.5). |
@@ -862,7 +863,7 @@ Cada mensaje pide el resumen de un partido. El cuerpo es un JSON pequeño, sin n
 | Cualquier Lambda | No aplica. | No aplica. | `estadisticas-<función>-errors`: al menos 1 error en 5 minutos. |
 | API Gateway | No aplica. | No aplica. | `estadisticas-api-5xx`: al menos 5 errores 5xx en 5 minutos. |
 
-- **Notificación:** las alarmas publican en el topic `estadisticas-alerts` (propuesto), con suscripción por email del operador. Si no se aprueba SNS, las alarmas quedan visibles solo en la consola de CloudWatch. Eso no es recomendable: nadie se entera de un fallo.
+- **Notificación:** las alarmas publican en el topic `estadisticas-alerts`, con suscripción por email del operador. Hasta que el operador confirma la suscripción, las alarmas quedan visibles solo en la consola de CloudWatch.
 - **Qué hacer cuando salta la alarma:** revisar la DLQ en la consola de SQS, leer el log de la función que falló (sección 11.7) y, si el problema se corrigió, reenviar el mensaje con el redrive de SQS.
 
 ### 9.5 Errores de validación frente a errores técnicos
@@ -938,7 +939,7 @@ Cada función tiene su propio rol. Ningún rol comparte permisos con otro. Todas
 
 - **SSM Parameter Store, tipo String:** configuración no sensible, como el límite diario de subidas (`/estadisticas/upload/daily-limit`) y el modo del resumen (`/estadisticas/summary/mode`). Las funciones leen estos valores con una caché en memoria de 5 minutos.
 - **SecureString, solo si se activa la etapa de IA con API externa:** la clave del proveedor va en SSM como SecureString, cifrada con la clave administrada `aws/ssm`. No se crea ninguna clave KMS propia (C-04). El valor nunca se escribe en un log.
-- **Repositorio y CI:** ningún secreto en el código ni en el repositorio. El ARN del rol de despliegue y el ID de cuenta se guardan como variables de GitHub, porque no son secretos.
+- **Repositorio y CI:** ningún secreto en el código ni en el repositorio. El ARN del rol de despliegue, la región y el email de alertas se guardan como variables de GitHub, no como secretos.
 
 ### 10.6 Despliegue seguro con GitHub OIDC
 
@@ -948,7 +949,7 @@ Cada función tiene su propio rol. Ningún rol comparte permisos con otro. Todas
   - `token.actions.githubusercontent.com:sub` igual a `repo:<owner>@<owner_id>/<repo>@<repo_id>:ref:refs/heads/main`. Solo la rama `main` puede asumir el rol. El repositorio usa sub inmutable de GitHub, así que el claim lleva los IDs numéricos del dueño y del repositorio (fijados en `infra/base_stack.py`). Con el formato por nombre, AWS rechaza el token.
 - **Pull requests:** no asumen el rol. Solo corren pruebas y `cdk synth`, sin credenciales de AWS.
 - **Permisos del rol:** solo `sts:AssumeRole` sobre los roles de bootstrap de CDK (`cdk-hnb659fds-*`).
-- **Permisos del bootstrap:** por defecto, CDK asigna permisos de administrador al rol de ejecución de CloudFormation. Recomendado: usar `--cloudformation-execution-policies` con una política acotada a los servicios del proyecto (R-08).
+- **Permisos del bootstrap:** por defecto, CDK asigna permisos de administrador al rol de ejecución de CloudFormation. Este proyecto usa `--cloudformation-execution-policies` con la política `estadisticas-cfn-execution`, acotada a los servicios del proyecto (R-08). Su contenido está en `infra/cfn-execution-policy.json`. Si el stack suma un servicio nuevo, hay que actualizar la política en AWS antes de desplegar.
 - **Credenciales de larga duración:** ninguna. No hay `AWS_ACCESS_KEY_ID` ni `AWS_SECRET_ACCESS_KEY` en GitHub.
 - **Criterio de aceptación:** la política de confianza contiene las dos condiciones (test de CDK). Un workflow que corre desde otra rama no puede asumir el rol (revisión manual con un intento fallido en una rama de prueba).
 
@@ -1000,7 +1001,7 @@ Cada función tiene su propio rol. Ningún rol comparte permisos con otro. Todas
 
 ### 11.4 Pipeline de GitHub Actions
 
-- **`ci.yml`** (pull requests y push a `main`): instala dependencias, corre `ruff check`, `pytest --cov` y `cdk synth`. No usa credenciales de AWS.
+- **`ci.yml`** (pull requests y push a `main`): instala dependencias, corre `ruff check`, `ruff format --check`, `pytest --cov` y `cdk synth`. No usa credenciales de AWS.
 - **`deploy.yml`** (push a `main` o disparo manual): corre primero las pruebas de `ci.yml`. Después, con `permissions: id-token: write` y `contents: read`, asume el rol `estadisticas-github-deploy` por OIDC y ejecuta `cdk deploy EstadisticasAppStack --require-approval never`.
 - **Reglas:** permisos mínimos por job, acciones fijadas por versión (recomendado: por SHA), y sin `pull_request_target`.
 
@@ -1008,14 +1009,16 @@ Cada función tiene su propio rol. Ningún rol comparte permisos con otro. Todas
 
 1. Crear la cuenta de AWS y verificar los créditos del plan gratuito de cuenta nueva.
 2. Activar MFA en el usuario root. Crear un usuario o rol de operador con MFA, y usarlo para todo lo demás.
-3. Revisar en la consola de Billing los créditos disponibles y la fecha en que termina el plan gratuito.
-4. Instalar AWS CLI y CDK. Autenticarse con el operador (solo en la máquina local).
-5. Hacer `cdk bootstrap` en `us-east-2`, con la política de ejecución acotada (sección 10.6).
-6. Desplegar `EstadisticasBaseStack`. Crea el proveedor OIDC, el rol de despliegue y el presupuesto de AWS Budgets (propuesto). Conviene que el presupuesto exista antes de desplegar la aplicación.
-7. Cargar en GitHub las variables `AWS_ACCOUNT_ID`, `AWS_REGION` y `AWS_DEPLOY_ROLE_ARN`.
+3. Revisar en la consola de Billing los créditos disponibles y la fecha en que termina el plan gratuito. Revisar en Service Quotas que la concurrencia de Lambda alcance para las reservas (R-17).
+4. Instalar AWS CLI y CDK. Autenticarse con el operador (solo en la máquina local). Si se usa una access key, se borra en el paso 12.
+5. Crear la política `estadisticas-cfn-execution` con el contenido de `infra/cfn-execution-policy.json` y hacer `cdk bootstrap` en `us-east-2` con esa política (sección 10.6).
+6. Desplegar `EstadisticasBaseStack`. Crea el proveedor OIDC, el rol de despliegue y el presupuesto de AWS Budgets. Necesita los contextos `github_repo` y `alert_email`: sin `alert_email`, el stack no crea el presupuesto, y si ya existía lo borra.
+7. Cargar en GitHub las variables `AWS_REGION`, `AWS_DEPLOY_ROLE_ARN` y `ALERT_EMAIL`.
 8. Hacer push a `main`, para que `deploy.yml` despliegue `EstadisticasAppStack`.
-9. Tomar la URL de la API de los outputs del stack y correr el smoke test (sección 11.6).
-10. Revisar en la consola: alarmas en `OK`, grupos de logs con retención de 7 días y presupuesto activo.
+9. Confirmar la suscripción de SNS con el enlace que llega a `ALERT_EMAIL`. Cada intento de despliegue que crea el topic manda un correo distinto, y el enlace de un intento que terminó en rollback no sirve.
+10. Tomar la URL de la API del output `ApiUrl` y correr el smoke test (sección 11.6).
+11. Revisar en la consola: alarmas en `OK`, grupos de logs con retención de 7 días y presupuesto activo.
+12. Borrar la access key del operador, si se creó una.
 
 ### 11.6 Smoke test
 
@@ -1023,9 +1026,11 @@ Cada función tiene su propio rol. Ningún rol comparte permisos con otro. Todas
 python scripts/smoke_test.py --api-url "https://<api-id>.execute-api.us-east-2.amazonaws.com"
 ```
 
-El script usa las credenciales del operador para firmar `POST /uploads` (SigV4). Hace lo descrito en RF-16 y muestra el tiempo de cada etapa. Si todo pasa, termina con código 0 y la línea `OK`.
+El script usa las credenciales del operador para firmar `POST /uploads` (SigV4) y para invocar el recálculo. Necesita `execute-api:Invoke` sobre esa ruta y `lambda:InvokeFunction` sobre `estadisticas-standings-recalc`. Hace lo descrito en RF-16 y muestra el tiempo de cada etapa. Si todo pasa, termina con código 0 y la línea `OK`.
 
 ### 11.7 Operación manual
+
+Estos comandos y el smoke test necesitan credenciales del operador. Después del primer despliegue no queda ninguna access key guardada, así que hay que usar credenciales temporales (por ejemplo, las de la sesión de la consola en AWS CloudShell).
 
 - **Recalcular la tabla a mano:**
 
@@ -1078,11 +1083,11 @@ Menos de USD 1 al mes con el uso de demo (C-07 y NFR-01). El costo se controla c
 | Athena | USD 5 por TB escaneado. | [verificado, dato aportado en el pedido] |
 | S3 Vectors | Disponible desde diciembre de 2025. | [verificado, dato aportado en el pedido] |
 
-Antes de crear la cuenta, hay que confirmar estos datos en la página oficial de AWS, porque cambian con el tiempo.
+Estos datos cambian con el tiempo. Hay que confirmarlos en la página oficial de AWS (sección 13.4).
 
 ### 12.3 Estimaciones (sin verificar)
 
-Los precios de SQS, DynamoDB, CloudWatch y los demás servicios no están verificados. Todo lo que sigue es una estimación. Antes de implementar hay que cargar el uso previsto en la calculadora de precios de AWS.
+Los precios de SQS, DynamoDB, CloudWatch y los demás servicios no están verificados. Todo lo que sigue es una estimación. Se contrasta con el gasto real de Cost Explorer (NFR-01).
 
 | Servicio | Uso previsto en demo | Costo estimado | Nota |
 |---|---|---|---|
@@ -1092,9 +1097,9 @@ Los precios de SQS, DynamoDB, CloudWatch y los demás servicios no están verifi
 | DynamoDB (on-demand) | Miles de lecturas y escrituras al mes. | Cercano a cero [estimación] | El upsert de partidos es la mayor parte del tráfico de escritura. |
 | EventBridge | Una regla diaria (unas 30 invocaciones al mes). | Cercano a cero [estimación] | |
 | CloudWatch Logs | Decenas de MB al mes con nivel INFO. | Bajo, pero es lo que más crece si los logs son verbosos [estimación] | Retención de 7 días (C-06). |
-| CloudWatch Alarms | Entre 3 y 5 alarmas. | Centavos de dólar por alarma al mes [estimación] | Mantener el número bajo. |
-| SNS (propuesto) | Pocos emails. | Cercano a cero [estimación] | |
-| AWS Budgets (propuesto) | Un presupuesto. | Depende de la cantidad de presupuestos [estimación] | Verificar si el primer presupuesto tiene costo. |
+| CloudWatch Alarms | 8 alarmas (sección 9.4). | Centavos de dólar por alarma al mes [estimación] | Mantener el número bajo. |
+| SNS | Pocos emails. | Cercano a cero [estimación] | |
+| AWS Budgets | Un presupuesto. | Depende de la cantidad de presupuestos [estimación] | Verificar si el primer presupuesto tiene costo. |
 | SSM Parameter Store | Dos parámetros estándar. | Sin costo en parámetros estándar [estimación] | Verificar. |
 | CloudFormation y CDK | Stacks y bucket de assets de CDK. | Cercano a cero [estimación] | El bootstrap crea un bucket de assets. |
 | Amazon Bedrock (etapa 2) | Pocas decenas de llamadas por fecha. | No se estima en la v1 | Se cobra por token. Requiere precio verificado. |
@@ -1138,9 +1143,9 @@ Cuando termine el plan de 6 meses o se agoten los créditos, el costo pasa a ser
 | R-04 | Nombres de equipo inconsistentes ("River" y "River Plate"). | La tabla muestra equipos duplicados. | Los alias quedan fuera de la v1. El operador usa siempre el mismo nombre por equipo. |
 | R-05 | El recálculo crece con el volumen. | Tiempo y lecturas de DynamoDB. | Una temporada de 30 equipos con una vuelta tiene 435 partidos. Para la demo no hay problema. Si crece, una tabla incremental sería una etapa aparte. |
 | R-06 | S3 y SQS entregan eventos más de una vez. | Duplicados. | Idempotencia (sección 9.6). |
-| R-07 | Nadie revisa la DLQ. | Fallos silenciosos. | Alarma por email (propuesta de SNS) y revisión durante la demo. |
+| R-07 | Nadie revisa la DLQ. | Fallos silenciosos. | Alarma por email (SNS) y revisión durante la demo. |
 | R-08 | El bootstrap de CDK da permisos de administrador por defecto. | Un error en el pipeline tendría alcance total en la cuenta. | Política de ejecución acotada (sección 10.6), OIDC con condiciones y deploy solo desde `main`. |
-| R-09 | Región y precios: `us-east-2` es la región que AWS asignó al proyecto. | Costo y latencia variables. | Medir la latencia desde Argentina en la demo (NFR-04). Verificar precios de la región antes de implementar. |
+| R-09 | Región y precios: `us-east-2` es la región que AWS asignó al proyecto. | Costo y latencia variables. | Medir la latencia desde Argentina en la demo (NFR-04). Verificar los precios de la región (sección 13.4). |
 | R-10 | DynamoDB no tiene recuperación a un punto en el tiempo (PITR). | Pérdida de datos si se borra una tabla por error. | Aceptable en demo. Los CSV se conservan en `processed/` por 30 días, y el operador guarda una copia local para reprocesar después. |
 | R-11 | La tabla se recalcula una vez por día. | Después de una carga, la tabla muestra datos viejos. | Recálculo manual antes de presentar (sección 11.7). Propuesta D-05. |
 | R-12 | Costo y proveedor de la IA (etapa 2). | Costo variable y dependencia de un proveedor. | Límite de llamadas por día, modo `template` por defecto y decisión de proveedor antes de la etapa (D-04). |
@@ -1148,21 +1153,21 @@ Cuando termine el plan de 6 meses o se agoten los créditos, el costo pasa a ser
 | R-14 | moto no reproduce todo el comportamiento de AWS. | Pruebas que pasan y fallos reales en AWS. | Las partes que moto no cubre se prueban con pruebas de configuración y con el smoke test (sección 11.1). |
 | R-15 | Arranque en frío de Lambda. | La primera consulta de la demo tarda más. | Aceptado en NFR-04 (hasta 3 segundos). Se puede calentar la función antes de presentar. |
 | R-16 | `cdk bootstrap` deja recursos después de `cdk destroy`. | Costo residual mínimo y ruido en la cuenta. | Lista de limpieza en la sección 11.8. |
-| R-17 | La cuota de concurrencia de Lambda de la cuenta puede ser baja. | Sin cuota suficiente no se puede reservar concurrencia (ingesta 2, recálculo 1, resúmenes 2), y el despliegue falla o queda más lento. | Revisar las cuotas de servicio antes del primer despliegue. Si no alcanzan, pedir un aumento o quitar las reservas y depender del límite de tasa y de la cuota diaria. |
+| R-17 | La cuota de concurrencia de Lambda de la cuenta puede ser baja. | Sin cuota suficiente no se puede reservar concurrencia (ingesta 2, recálculo 1, resúmenes 2), y el despliegue falla o queda más lento. | Revisar las cuotas de servicio antes del primer despliegue. Si no alcanzan, pedir un aumento o quitar las reservas y depender del límite de tasa y de la cuota diaria. Resuelto: AWS aprobó una cuota de 1000 antes del primer despliegue. |
 
 ### 13.2 Decisiones abiertas
 
 | ID | Decisión | Estado | Consecuencia |
 |---|---|---|---|
 | D-01 | Dominio de la v1. | Resuelta el 2026-11-03: fútbol. | Si después se cambia a otro dominio, hay que parametrizar la regla de puntos 3-1-0 (RF-13). |
-| D-02 | Nombre del proyecto. | Resuelta como nombre de trabajo: `estadisticas-serverless`. | Un nombre definitivo se puede elegir hasta el primer despliegue. Cambia los prefijos de los recursos y el nombre de la carpeta. |
+| D-02 | Nombre del proyecto. | Resuelta: `estadisticas-serverless`. | Ya está desplegado con este nombre. Cambiarlo obliga a recrear los recursos, porque sus nombres usan el prefijo `estadisticas`. |
 | D-03 | Athena entra en la v1. | Resuelta el 2026-11-03: no entra. Es una etapa aparte. | La v1 no tiene catálogo Glue ni bucket de resultados. |
 | D-04 | El resumen con IA entra en la v1, y con qué proveedor. | Resuelta el 2026-11-03: no entra en la v1. El proveedor queda pendiente para la etapa 2. | La v1 usa solo plantilla (RF-09). La recomendación para la etapa 2 es Amazon Bedrock, porque todo queda en AWS. La alternativa es una API externa, sin créditos y con los datos fuera de AWS. |
 | D-05 | ¿Recalcular la tabla también al terminar cada ingesta válida, además del recálculo diario? | Propuesta, pendiente de aprobación. No bloquea la v1. | Si se aprueba, la ingesta invoca el recálculo de la temporada afectada al final (cambian 6.3 y RF-14). Evita el riesgo R-11. |
 
 ### 13.3 Decisiones propuestas por este documento
 
-Estas decisiones las tomó el documento para cerrar detalles que no estaban en el pedido. Franco las aprueba junto con el ERS. Si alguna cambia, hay que actualizar las secciones indicadas.
+Estas decisiones las tomó el documento para cerrar detalles que no estaban en el pedido. Franco las aprobó junto con el ERS el 2026-11-03. Si alguna cambia, hay que actualizar las secciones indicadas.
 
 | ID | Propuesta | Sección | Si no se aprueba |
 |---|---|---|---|
@@ -1177,13 +1182,20 @@ Estas decisiones las tomó el documento para cerrar detalles que no estaban en e
 | P-09 | Bootstrap de CDK con política de ejecución acotada. | 10.6 | Queda el permiso de administrador por defecto (R-08). |
 | P-10 | Desempate de la tabla sin enfrentamientos directos. | RF-13 | Habría que agregar esa regla y casos de prueba adicionales. |
 
-### 13.4 Pendientes antes de implementar
+### 13.4 Pendientes
 
-1. Aprobar este ERS.
-2. Aprobar o cambiar las decisiones D-05 y P-01 a P-10.
-3. Definir de dónde sale el CSV de la primera fecha real. La v1 supone que el operador lo arma a mano a partir de resultados públicos. Este punto queda sin resolver y es necesario para la demo.
-4. Crear el repositorio `estadisticas-serverless` en GitHub, con la rama `main`, separado de ChiquiMafias.
-5. Confirmar los datos verificados y las estimaciones de precio (sección 12) antes de crear la cuenta de AWS.
+1. Definir de dónde sale el CSV de la primera fecha real. La v1 supone que el operador lo arma a mano a partir de resultados públicos. Es necesario para la demo.
+2. Borrar los partidos de ejemplo del smoke test (fecha 5 de `liga-profesional` 2026) antes de cargar datos reales de esa temporada. Subir otro CSV no los borra (R-13).
+3. Aprobar o descartar D-05.
+4. Confirmar los datos y las estimaciones de precio de la sección 12, y anotar la fecha en que termina el plan gratuito.
+
+**Criterios en AWS real.** El 2026-12-12 el smoke test terminó en `OK` contra la demo: 5 partidos en `READY` a los 8,2 segundos y una tabla de 10 equipos (RF-16). Las 8 alarmas están en `OK`, los 6 grupos de logs tienen retención de 7 días y el presupuesto existe. Todavía no se probaron en AWS real:
+
+- el rechazo de un archivo de más de 1 MB (RF-01) y la cuota diaria (NFR-02);
+- el paso de un mensaje fallido a la DLQ y su alarma, y que un CSV inválido no deje mensajes en ella (RF-11);
+- el recálculo con 30 equipos en menos de 10 segundos (RF-14);
+- el 403 de `POST /uploads` sin firma (10.1) y el rechazo del rol de despliegue desde otra rama (10.6);
+- los tiempos de respuesta de la API (NFR-04) y de un archivo de 20 partidos (NFR-05).
 
 ## Anexo A. Formatos de entrada y salida
 
@@ -1268,3 +1280,4 @@ Archivo `reports/<upload_id>.json`. Ejemplo de un archivo rechazado por una fech
 | 0.2 | 2026-11-03 | ERS aprobado por Franco. Implementación local: dominio (validación, tabla, resúmenes), handlers con moto, stacks de CDK y workflows de GitHub Actions. Ajustes respecto del texto: fixture de la tabla en tres archivos (S-05), nombres de columna sin distinguir mayúsculas, permisos de DynamoDB de ingesta y recálculo (10.2). Pendiente: despliegue en AWS, creación del repositorio y cuenta de AWS, y confirmar D-05 y el nombre de la cola (`estadisticas-summary`). |
 | 0.3 | 2026-11-05 | Región cambiada de us-east-1 a us-east-2 (Ohio), porque AWS asignó esa región al proyecto de AWS Settings. Se actualizan S-02, R-09, P-01 y todas las referencias de región en el código, las pruebas, el contrato OpenAPI y el ERS. |
 | 0.4 | 2026-12-02 | Primer despliegue en GitHub Actions: AWS rechazó asumir el rol porque el repositorio usa sub inmutable de OIDC (`repo:<owner>@<id>/<repo>@<id>:...`) y la política de confianza esperaba el formato por nombre. Se actualiza la condición de `sub` (10.6), `infra/base_stack.py` y sus pruebas. |
+| 0.5 | 2026-12-15 | Versión 1 desplegada en AWS el 2026-12-12, con el smoke test en `OK`. El smoke test recalcula la tabla antes de consultarla (RF-16, 11.6) y el output `ApiUrl` devuelve la URL de la API. Se corrigen el estado del documento, los pasos y las variables del primer despliegue (11.5), la política de ejecución (10.6) y la cantidad de alarmas (12.3). La sección 13.4 pasa a listar lo que sigue pendiente. D-05 sigue abierta. |
