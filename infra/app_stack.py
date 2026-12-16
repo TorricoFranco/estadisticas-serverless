@@ -27,6 +27,8 @@ from constructs import Construct
 
 PREFIX = "estadisticas"
 SOURCE_DIR = Path(__file__).resolve().parents[1] / "src"
+# egg-info lo genera pip y cambia con los metadatos: si entra, se redespliegan Lambdas sin cambios.
+ASSET_EXCLUDES = ["**/__pycache__", "**/*.egg-info"]
 DAILY_LIMIT_PARAM = "/estadisticas/upload/daily-limit"
 SUMMARY_MODE_PARAM = "/estadisticas/summary/mode"
 DAILY_STANDINGS_CRON = "cron(0 6 * * ? *)"  # 06:00 UTC = 03:00 en Argentina.
@@ -345,7 +347,7 @@ class AppStack(Stack):
             function_name=f"{PREFIX}-{name}",
             runtime=_lambda.Runtime.PYTHON_3_12,
             handler=handler,
-            code=_lambda.Code.from_asset(str(SOURCE_DIR), exclude=["**/__pycache__"]),
+            code=_lambda.Code.from_asset(str(SOURCE_DIR), exclude=ASSET_EXCLUDES),
             memory_size=256,
             timeout=Duration.seconds(timeout),
             role=role,

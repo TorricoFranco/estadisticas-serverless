@@ -75,6 +75,25 @@ def test_project_functions_have_the_names_from_the_ers(app_template):
     assert names == PROJECT_FUNCTIONS
 
 
+def test_lambda_package_leaves_out_pip_metadata(tmp_path, monkeypatch):
+    source = tmp_path / "src"
+    for relative in ("pkg/handler.py", "pkg/__pycache__/handler.pyc", "pkg.egg-info/SOURCES.txt"):
+        file = source / relative
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text("x", encoding="utf-8")
+    monkeypatch.setattr("infra.app_stack.SOURCE_DIR", source)
+    outdir = tmp_path / "cdk.out"
+    app = cdk.App(outdir=str(outdir))
+    AppStack(app, "EstadisticasAppStack", env=ENV)
+    app.synth()
+
+    packages = [path.parent.parent for path in outdir.glob("asset.*/pkg/handler.py")]
+
+    assert len(packages) == 1
+    files = {p.relative_to(packages[0]).as_posix() for p in packages[0].rglob("*") if p.is_file()}
+    assert files == {"pkg/handler.py"}
+
+
 def test_reserved_concurrency_limits_ingest_and_recalc(app_template):
     app_template.has_resource_properties(
         "AWS::Lambda::Function",

@@ -10,7 +10,7 @@ Corre en AWS sin servidores que administrar. El código y la infraestructura est
 ## Cómo funciona
 
 ```mermaid
-flowchart LR
+flowchart TB
     op([Operador]) -->|POST /uploads| api[API Gateway]
     op -->|sube el CSV| s3[(S3)]
     api -->|URL firmada| op

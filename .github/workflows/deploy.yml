@@ -45,8 +45,17 @@ jobs:
           aws-region: ${{ vars.AWS_REGION }}
 
       - name: Desplegar el stack de aplicación
+        env:
+          ALERT_EMAIL: ${{ secrets.ALERT_EMAIL }}
         run: |
+          # Sin el correo, CDK quita la suscripción de alertas del stack.
+          if [ -z "$ALERT_EMAIL" ]; then
+            echo "::error::Falta el secreto ALERT_EMAIL en GitHub."
+            exit 1
+          fi
+          # GitHub tapa el correo en los logs, pero no la versión sin signos que CDK usa en los IDs.
+          echo "::add-mask::${ALERT_EMAIL//[^a-zA-Z0-9]/}"
           cdk deploy EstadisticasAppStack \
             --require-approval never \
             -c github_repo=${{ github.repository }} \
-            -c alert_email=${{ vars.ALERT_EMAIL }}
+            -c alert_email="$ALERT_EMAIL"

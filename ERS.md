@@ -3,7 +3,7 @@
 | Campo | Valor |
 |---|---|
 | Nombre de trabajo | `estadisticas-serverless` |
-| Versión del documento | 0.5 |
+| Versión del documento | 0.6 |
 | Última actualización | 2026-12-15 |
 | Estado | Aprobado por Franco el 2026-11-03. La versión 1 está desplegada en AWS desde el 2026-12-12. |
 | Relación con ChiquiMafias | Proyecto independiente. No comparte código, cuentas, tablas ni infraestructura con `chiquimafias/`. |
@@ -939,7 +939,7 @@ Cada función tiene su propio rol. Ningún rol comparte permisos con otro. Todas
 
 - **SSM Parameter Store, tipo String:** configuración no sensible, como el límite diario de subidas (`/estadisticas/upload/daily-limit`) y el modo del resumen (`/estadisticas/summary/mode`). Las funciones leen estos valores con una caché en memoria de 5 minutos.
 - **SecureString, solo si se activa la etapa de IA con API externa:** la clave del proveedor va en SSM como SecureString, cifrada con la clave administrada `aws/ssm`. No se crea ninguna clave KMS propia (C-04). El valor nunca se escribe en un log.
-- **Repositorio y CI:** ningún secreto en el código ni en el repositorio. El ARN del rol de despliegue, la región y el email de alertas se guardan como variables de GitHub, no como secretos.
+- **Repositorio y CI:** ningún secreto en el código ni en el repositorio. El ARN del rol de despliegue y la región se guardan como variables de GitHub. El email de alertas se guarda como secreto, porque los logs de GitHub Actions son públicos y GitHub tapa el valor de los secretos.
 
 ### 10.6 Despliegue seguro con GitHub OIDC
 
@@ -1013,7 +1013,7 @@ Cada función tiene su propio rol. Ningún rol comparte permisos con otro. Todas
 4. Instalar AWS CLI y CDK. Autenticarse con el operador (solo en la máquina local). Si se usa una access key, se borra en el paso 12.
 5. Crear la política `estadisticas-cfn-execution` con el contenido de `infra/cfn-execution-policy.json` y hacer `cdk bootstrap` en `us-east-2` con esa política (sección 10.6).
 6. Desplegar `EstadisticasBaseStack`. Crea el proveedor OIDC, el rol de despliegue y el presupuesto de AWS Budgets. Necesita los contextos `github_repo` y `alert_email`: sin `alert_email`, el stack no crea el presupuesto, y si ya existía lo borra.
-7. Cargar en GitHub las variables `AWS_REGION`, `AWS_DEPLOY_ROLE_ARN` y `ALERT_EMAIL`.
+7. Cargar en GitHub las variables `AWS_REGION` y `AWS_DEPLOY_ROLE_ARN`, y el secreto `ALERT_EMAIL`. Si falta el secreto, el despliegue se corta antes de tocar AWS. Cambiar su valor reemplaza la suscripción de SNS, y hay que confirmarla de nuevo.
 8. Hacer push a `main`, para que `deploy.yml` despliegue `EstadisticasAppStack`.
 9. Confirmar la suscripción de SNS con el enlace que llega a `ALERT_EMAIL`. Cada intento de despliegue que crea el topic manda un correo distinto, y el enlace de un intento que terminó en rollback no sirve.
 10. Tomar la URL de la API del output `ApiUrl` y correr el smoke test (sección 11.6).
@@ -1281,3 +1281,4 @@ Archivo `reports/<upload_id>.json`. Ejemplo de un archivo rechazado por una fech
 | 0.3 | 2026-11-05 | Región cambiada de us-east-1 a us-east-2 (Ohio), porque AWS asignó esa región al proyecto de AWS Settings. Se actualizan S-02, R-09, P-01 y todas las referencias de región en el código, las pruebas, el contrato OpenAPI y el ERS. |
 | 0.4 | 2026-12-02 | Primer despliegue en GitHub Actions: AWS rechazó asumir el rol porque el repositorio usa sub inmutable de OIDC (`repo:<owner>@<id>/<repo>@<id>:...`) y la política de confianza esperaba el formato por nombre. Se actualiza la condición de `sub` (10.6), `infra/base_stack.py` y sus pruebas. |
 | 0.5 | 2026-12-15 | Versión 1 desplegada en AWS el 2026-12-12, con el smoke test en `OK`. El smoke test recalcula la tabla antes de consultarla (RF-16, 11.6) y el output `ApiUrl` devuelve la URL de la API. Se corrigen el estado del documento, los pasos y las variables del primer despliegue (11.5), la política de ejecución (10.6) y la cantidad de alarmas (12.3). La sección 13.4 pasa a listar lo que sigue pendiente. D-05 sigue abierta. |
+| 0.6 | 2026-12-15 | El email de alertas pasa de variable a secreto de GitHub (10.5, 11.5), para que no aparezca en los logs públicos de Deploy. El paquete de las Lambdas deja afuera los metadatos de `pip`, así un cambio de documentación no vuelve a publicar las funciones. |
