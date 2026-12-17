@@ -103,6 +103,18 @@ ruff check .
 npx aws-cdk@2 synth -c github_repo=TorricoFranco/estadisticas-serverless
 ```
 
+## La web
+
+`web/` tiene una página en Next.js que muestra la tabla y los resultados. Lee la API desde el servidor y guarda la página una hora, así las visitas no le pegan a la API. Necesita Node.js 22 y la URL de la API en `web/.env.local` (ver [web/.env.example](web/.env.example)):
+
+```bash
+cd web
+npm install
+npm run dev
+```
+
+Para publicarla en Vercel, hay que elegir `web` como *Root Directory* y cargar la variable `API_URL`.
+
 ## Despliegue
 
 Hay dos stacks de CDK:
@@ -144,6 +156,7 @@ python scripts/smoke_test.py --api-url "$API_URL"
 | `tests/` | Pruebas de dominio, de handlers y de infraestructura, con sus CSV de ejemplo. |
 | `scripts/` | Smoke test, armado de los CSV y carga de datos. |
 | `data/` | Resultados reales, un CSV por fecha. |
+| `web/` | Página con la tabla y los resultados. |
 | `docs/` | Contrato OpenAPI. |
 
 Los requisitos, las decisiones de diseño y lo que queda pendiente están en el [ERS](ERS.md).

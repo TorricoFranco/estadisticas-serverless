@@ -3,7 +3,7 @@
 | Campo | Valor |
 |---|---|
 | Nombre de trabajo | `estadisticas-serverless` |
-| Versión del documento | 0.7 |
+| Versión del documento | 0.8 |
 | Última actualización | 2026-12-17 |
 | Estado | Aprobado por Franco el 2026-11-03. La versión 1 está desplegada en AWS desde el 2026-12-12. |
 | Relación con ChiquiMafias | Proyecto independiente. No comparte código, cuentas, tablas ni infraestructura con `chiquimafias/`. |
@@ -57,7 +57,7 @@ La versión 1 debe incluir:
 
 La versión 1 no incluye:
 
-- Interfaz web. La demo se hace con `curl`, un script o la documentación OpenAPI.
+- Interfaz web para cargar o editar datos. Desde la versión 0.8 hay una web de solo lectura (sección 11.9).
 - Usuarios finales, registro, login o roles. Solo el operador escribe datos.
 - RAG, base vectorial ni búsqueda semántica. Si se suman después, son una etapa aparte. S3 Vectors está disponible desde diciembre de 2025 y sería una opción para esa etapa.
 - Athena y consultas SQL sobre los CSV (decisión D-03: etapa aparte).
@@ -1073,6 +1073,13 @@ Estos comandos y el smoke test necesitan credenciales del operador. Después del
 5. Revisar Cost Explorer al día siguiente. Los cargos aparecen con demora.
 6. En GitHub, borrar las variables cargadas en el paso 7 de la sección 11.5 si el proyecto se cierra.
 
+### 11.9 Web de solo lectura
+
+- **Qué muestra:** la tabla general, los resultados de cada fecha con su resumen y una explicación del recorrido de los datos. No carga ni edita nada.
+- **Tecnología:** Next.js en `web/`, pensada para Vercel (*Root Directory*: `web`).
+- **Acceso a la API:** la página se arma en el servidor y se guarda una hora. Cada renovación hace 6 pedidos, así que las visitas no consumen el límite de tasa (NFR-02) y la API no necesita CORS. Si la API falla al renovar, se sigue mostrando la última versión buena.
+- **Configuración:** la variable `API_URL`, que solo usa el servidor.
+
 ## 12. Costos y control de gasto
 
 ### 12.1 Objetivo
@@ -1190,7 +1197,7 @@ Estas decisiones las tomó el documento para cerrar detalles que no estaban en e
 
 ### 13.4 Pendientes
 
-1. Cargar en AWS los datos reales de `data/liga-profesional-apertura-2025` (sección 11.7).
+1. Publicar la web en Vercel (sección 11.9).
 2. Borrar los partidos de ejemplo del smoke test (fecha 5 de `liga-profesional` 2026) antes de cargar datos reales de esa misma competición y temporada. Subir otro CSV no los borra (R-13).
 3. Aprobar o descartar D-05.
 4. Confirmar los datos y las estimaciones de precio de la sección 12, y anotar la fecha en que termina el plan gratuito.
@@ -1296,3 +1303,4 @@ Archivo `reports/<upload_id>.json`. Ejemplo de un archivo rechazado por una fech
 | 0.5 | 2026-12-15 | Versión 1 desplegada en AWS el 2026-12-12, con el smoke test en `OK`. El smoke test recalcula la tabla antes de consultarla (RF-16, 11.6) y el output `ApiUrl` devuelve la URL de la API. Se corrigen el estado del documento, los pasos y las variables del primer despliegue (11.5), la política de ejecución (10.6) y la cantidad de alarmas (12.3). La sección 13.4 pasa a listar lo que sigue pendiente. D-05 sigue abierta. |
 | 0.6 | 2026-12-15 | El email de alertas pasa de variable a secreto de GitHub (10.5, 11.5), para que no aparezca en los logs públicos de Deploy. El paquete de las Lambdas deja afuera los metadatos de `pip`, así un cambio de documentación no vuelve a publicar las funciones. |
 | 0.7 | 2026-12-17 | Datos reales del Apertura 2025 argentino en `data/`, con su origen (13.5) y un script para cargarlos (11.7). El smoke test y la carga comparten el cliente de la API (`scripts/demo_api.py`). |
+| 0.8 | 2026-12-17 | Datos reales del Apertura 2025 cargados en AWS. Se agrega una web de solo lectura en `web/` (11.9), que deja de estar entre las exclusiones (1.3). |
