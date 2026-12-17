@@ -3,8 +3,8 @@
 | Campo | Valor |
 |---|---|
 | Nombre de trabajo | `estadisticas-serverless` |
-| Versión del documento | 0.6 |
-| Última actualización | 2026-12-15 |
+| Versión del documento | 0.7 |
+| Última actualización | 2026-12-17 |
 | Estado | Aprobado por Franco el 2026-11-03. La versión 1 está desplegada en AWS desde el 2026-12-12. |
 | Relación con ChiquiMafias | Proyecto independiente. No comparte código, cuentas, tablas ni infraestructura con `chiquimafias/`. |
 | Repositorio | `TorricoFranco/estadisticas-serverless`, rama `main` |
@@ -1032,6 +1032,12 @@ El script usa las credenciales del operador para firmar `POST /uploads` (SigV4) 
 
 Estos comandos y el smoke test necesitan credenciales del operador. Después del primer despliegue no queda ninguna access key guardada, así que hay que usar credenciales temporales (por ejemplo, las de la sesión de la consola en AWS CloudShell).
 
+- **Cargar una temporada:** sube todos los CSV de una carpeta, espera sus resúmenes y recalcula la tabla. Si se corta, se puede repetir: las fechas ya cargadas no gastan la cuota diaria (NFR-02). Necesita los mismos permisos que el smoke test (sección 11.6).
+
+  ```bash
+  python scripts/load_matchdays.py --api-url "https://<api-id>.execute-api.us-east-2.amazonaws.com" data/liga-profesional-apertura-2025
+  ```
+
 - **Recalcular la tabla a mano:**
 
   ```bash
@@ -1184,8 +1190,8 @@ Estas decisiones las tomó el documento para cerrar detalles que no estaban en e
 
 ### 13.4 Pendientes
 
-1. Definir de dónde sale el CSV de la primera fecha real. La v1 supone que el operador lo arma a mano a partir de resultados públicos. Es necesario para la demo.
-2. Borrar los partidos de ejemplo del smoke test (fecha 5 de `liga-profesional` 2026) antes de cargar datos reales de esa temporada. Subir otro CSV no los borra (R-13).
+1. Cargar en AWS los datos reales de `data/liga-profesional-apertura-2025` (sección 11.7).
+2. Borrar los partidos de ejemplo del smoke test (fecha 5 de `liga-profesional` 2026) antes de cargar datos reales de esa misma competición y temporada. Subir otro CSV no los borra (R-13).
 3. Aprobar o descartar D-05.
 4. Confirmar los datos y las estimaciones de precio de la sección 12, y anotar la fecha en que termina el plan gratuito.
 
@@ -1196,6 +1202,13 @@ Estas decisiones las tomó el documento para cerrar detalles que no estaban en e
 - el recálculo con 30 equipos en menos de 10 segundos (RF-14);
 - el 403 de `POST /uploads` sin firma (10.1) y el rechazo del rol de despliegue desde otra rama (10.6);
 - los tiempos de respuesta de la API (NFR-04) y de un archivo de 20 partidos (NFR-05).
+
+### 13.5 Origen de los datos reales
+
+- **Fuente:** [openfootball](https://github.com/openfootball/football.json), con licencia CC0 (dominio público). `scripts/build_matchday_csvs.py` arma un CSV por fecha a partir de una versión fija de esos datos.
+- **Contenido:** Apertura 2025 argentino, fase regular completa: 16 fechas, 30 equipos y 240 partidos.
+- **Competición propia:** se carga como `liga-profesional-apertura`, porque el Clausura repite los números de fecha y se mezclaría en la misma temporada.
+- **Límite:** la tabla junta a los 30 equipos. El torneo real tuvo dos zonas y una fase final, que la v1 no maneja.
 
 ## Anexo A. Formatos de entrada y salida
 
@@ -1282,3 +1295,4 @@ Archivo `reports/<upload_id>.json`. Ejemplo de un archivo rechazado por una fech
 | 0.4 | 2026-12-02 | Primer despliegue en GitHub Actions: AWS rechazó asumir el rol porque el repositorio usa sub inmutable de OIDC (`repo:<owner>@<id>/<repo>@<id>:...`) y la política de confianza esperaba el formato por nombre. Se actualiza la condición de `sub` (10.6), `infra/base_stack.py` y sus pruebas. |
 | 0.5 | 2026-12-15 | Versión 1 desplegada en AWS el 2026-12-12, con el smoke test en `OK`. El smoke test recalcula la tabla antes de consultarla (RF-16, 11.6) y el output `ApiUrl` devuelve la URL de la API. Se corrigen el estado del documento, los pasos y las variables del primer despliegue (11.5), la política de ejecución (10.6) y la cantidad de alarmas (12.3). La sección 13.4 pasa a listar lo que sigue pendiente. D-05 sigue abierta. |
 | 0.6 | 2026-12-15 | El email de alertas pasa de variable a secreto de GitHub (10.5, 11.5), para que no aparezca en los logs públicos de Deploy. El paquete de las Lambdas deja afuera los metadatos de `pip`, así un cambio de documentación no vuelve a publicar las funciones. |
+| 0.7 | 2026-12-17 | Datos reales del Apertura 2025 argentino en `data/`, con su origen (13.5) y un script para cargarlos (11.7). El smoke test y la carga comparten el cliente de la API (`scripts/demo_api.py`). |

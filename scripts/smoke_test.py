@@ -6,31 +6,20 @@ Las credenciales de AWS salen de la cadena normal de boto3 (perfil, variables o 
 """
 
 import argparse
-import json
 import sys
 import time
-import urllib.error
-import urllib.parse
-import urllib.request
-import uuid
 from pathlib import Path
 
-import boto3
-from botocore.auth import SigV4Auth
-from botocore.awsrequest import AWSRequest
-from botocore.exceptions import ClientError
+from demo_api import (
+    DemoApiError,
+    get_standings,
+    read_rows,
+    recalculate_standings,
+    upload_csv,
+    wait_until_loaded,
+)
 
-REGION = "us-east-2"
-COMPETITION = "liga-profesional"
-SEASON = 2026
-MATCHDAY = 5
-EXPECTED_MATCHES = 5  # Partidos de tests/fixtures/fecha-05-valida.csv.
 FIXTURE = Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "fecha-05-valida.csv"
-RECALC_FUNCTION = "estadisticas-standings-recalc"  # Recalcula la tabla a mano (ERS 11.7).
-
-
-class SmokeTestError(Exception):
-    """Un paso de la demo no se cumplió. El mensaje explica qué falló."""
 
 
 def main(argv: list[str]) -> int:
@@ -43,7 +32,7 @@ def main(argv: list[str]) -> int:
     api = args.api_url.rstrip("/")
     try:
         _run(api, args.timeout)
-    except SmokeTestError as error:
+    except DemoApiError as error:
         print(f"FALLÓ: {error}", file=sys.stderr)
         return 1
     print("OK: la demo responde y la fecha de ejemplo quedó cargada.")
@@ -51,121 +40,21 @@ def main(argv: list[str]) -> int:
 
 
 def _run(api: str, timeout: int) -> None:
+    content = FIXTURE.read_bytes()
+    rows = read_rows(content)
     started = time.monotonic()
-    upload = _request_upload(api)
-    _upload_csv(upload)
+    upload_csv(api, FIXTURE.name, content)
     print(f"Subida aceptada en {time.monotonic() - started:.1f} s.")
 
     waited = time.monotonic()
-    _wait_for_summaries(api, timeout)
+    wait_until_loaded(api, rows, timeout)
     print(f"Partidos con resumen READY en {time.monotonic() - waited:.1f} s.")
 
-    _recalculate_standings()
-    table = _get_json(f"{api}/tabla?{_season_query()}")
+    recalculate_standings()
+    table = get_standings(api, rows)
     if not table.get("items"):
-        raise SmokeTestError("GET /tabla no devolvió equipos para la temporada de ejemplo.")
+        raise DemoApiError("GET /tabla no devolvió equipos para la temporada de ejemplo.")
     print(f"Tabla con {len(table['items'])} equipos, calculada el {table['computed_at']}.")
-
-
-def _request_upload(api: str) -> dict:
-    body = json.dumps({"filename": "fecha-05.csv", "content_type": "text/csv"}).encode("utf-8")
-    headers = _sigv4_headers(f"{api}/uploads", "POST", body)
-    response = _send(urllib.request.Request(f"{api}/uploads", data=body, headers=headers))
-    return json.loads(response)["upload"]
-
-
-def _upload_csv(upload: dict) -> None:
-    content = FIXTURE.read_bytes()
-    body, content_type = _multipart(upload["fields"], FIXTURE.name, content)
-    request = urllib.request.Request(
-        upload["url"],
-        data=body,
-        headers={"Content-Type": content_type},
-        method="POST",
-    )
-    try:
-        _send(request)
-    except SmokeTestError as error:
-        raise SmokeTestError(f"S3 rechazó la subida del CSV: {error}") from None
-
-
-def _wait_for_summaries(api: str, timeout: int) -> None:
-    deadline = time.monotonic() + timeout
-    while True:
-        items = _get_json(f"{api}/partidos?{_season_query()}&matchday={MATCHDAY}")["items"]
-        ready = [item for item in items if item["summary_status"] == "READY"]
-        if len(items) == EXPECTED_MATCHES and len(ready) == EXPECTED_MATCHES:
-            return
-        if time.monotonic() > deadline:
-            raise SmokeTestError(
-                f"Después de {timeout} s hay {len(items)} partidos y {len(ready)} con resumen "
-                f"READY (se esperaban {EXPECTED_MATCHES}). Revisar los logs de la ingesta."
-            )
-        time.sleep(5)
-
-
-def _recalculate_standings() -> None:
-    """Recalcula la tabla a mano (ERS 11.7). La ingesta no la actualiza."""
-    client = boto3.Session(region_name=REGION).client("lambda")
-    try:
-        response = client.invoke(FunctionName=RECALC_FUNCTION, InvocationType="RequestResponse")
-    except ClientError as error:
-        raise SmokeTestError(f"No se pudo invocar {RECALC_FUNCTION}: {error}") from None
-    if response.get("FunctionError"):
-        raise SmokeTestError(f"{RECALC_FUNCTION} falló. Revisar su log en CloudWatch.")
-    print("Tabla recalculada a mano.")
-
-
-def _season_query() -> str:
-    return urllib.parse.urlencode({"competition": COMPETITION, "season": SEASON})
-
-
-def _get_json(url: str) -> dict:
-    return json.loads(_send(urllib.request.Request(url)))
-
-
-def _send(request: urllib.request.Request) -> str:
-    try:
-        with urllib.request.urlopen(request, timeout=30) as response:
-            return response.read().decode("utf-8")
-    except urllib.error.HTTPError as error:
-        detail = error.read().decode("utf-8", errors="replace")[:300]
-        raise SmokeTestError(f"HTTP {error.code} en {request.full_url}: {detail}") from None
-    except urllib.error.URLError as error:
-        raise SmokeTestError(f"No se pudo conectar a {request.full_url}: {error.reason}") from None
-
-
-def _sigv4_headers(url: str, method: str, body: bytes) -> dict[str, str]:
-    credentials = boto3.Session(region_name=REGION).get_credentials()
-    if credentials is None:
-        raise SmokeTestError(
-            "No hay credenciales de AWS. Configurar un perfil o variables de entorno."
-        )
-    request = AWSRequest(
-        method=method,
-        url=url,
-        data=body,
-        headers={"Content-Type": "application/json"},
-    )
-    SigV4Auth(credentials.get_frozen_credentials(), "execute-api", REGION).add_auth(request)
-    return dict(request.headers.items())
-
-
-def _multipart(fields: dict[str, str], filename: str, content: bytes) -> tuple[bytes, str]:
-    """Arma el cuerpo multipart/form-data que espera el presigned POST de S3."""
-    boundary = uuid.uuid4().hex
-    parts = [
-        f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n'.encode()
-        for name, value in fields.items()
-    ]
-    parts.append(
-        f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{filename}"\r\n'
-        "Content-Type: text/csv\r\n\r\n".encode()
-        + content
-        + b"\r\n"
-    )
-    parts.append(f"--{boundary}--\r\n".encode())
-    return b"".join(parts), f"multipart/form-data; boundary={boundary}"
 
 
 if __name__ == "__main__":

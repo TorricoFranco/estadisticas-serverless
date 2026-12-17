@@ -78,6 +78,16 @@ competition,season,matchday,match_date,home_team,away_team,home_goals,away_goals
 liga-profesional,2026,5,2026-03-14,Boca Juniors,River Plate,2,1
 ```
 
+### Datos reales
+
+`data/liga-profesional-apertura-2025/` tiene las 16 fechas del Apertura 2025 argentino: 240 partidos tomados de [openfootball](https://github.com/openfootball/football.json), que publica sus datos en dominio público. Este comando las sube y recalcula la tabla. Necesita credenciales de AWS:
+
+```bash
+python scripts/load_matchdays.py --api-url "$API_URL" data/liga-profesional-apertura-2025
+```
+
+Con `scripts/build_matchday_csvs.py` se arman los CSV de otra liga de openfootball.
+
 ## Probarlo en tu máquina
 
 Las pruebas usan [moto](https://github.com/getmoto/moto) para simular AWS, así que no hace falta una cuenta. Se necesita Python 3.12 y, para generar las plantillas de CDK, Node.js 22.
@@ -132,7 +142,8 @@ python scripts/smoke_test.py --api-url "$API_URL"
 | `src/estadisticas/` | Validación, cálculo de la tabla, resúmenes y handlers de Lambda. |
 | `infra/` | Stacks de CDK y política de permisos del despliegue. |
 | `tests/` | Pruebas de dominio, de handlers y de infraestructura, con sus CSV de ejemplo. |
-| `scripts/` | Smoke test. |
+| `scripts/` | Smoke test, armado de los CSV y carga de datos. |
+| `data/` | Resultados reales, un CSV por fecha. |
 | `docs/` | Contrato OpenAPI. |
 
 Los requisitos, las decisiones de diseño y lo que queda pendiente están en el [ERS](ERS.md).
