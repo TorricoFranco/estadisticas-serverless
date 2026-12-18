@@ -3,8 +3,8 @@
 | Campo | Valor |
 |---|---|
 | Nombre de trabajo | `estadisticas-serverless` |
-| Versión del documento | 0.8 |
-| Última actualización | 2026-12-17 |
+| Versión del documento | 0.9 |
+| Última actualización | 2026-12-18 |
 | Estado | Aprobado por Franco el 2026-11-03. La versión 1 está desplegada en AWS desde el 2026-12-12. |
 | Relación con ChiquiMafias | Proyecto independiente. No comparte código, cuentas, tablas ni infraestructura con `chiquimafias/`. |
 | Repositorio | `TorricoFranco/estadisticas-serverless`, rama `main` |
@@ -1076,7 +1076,7 @@ Estos comandos y el smoke test necesitan credenciales del operador. Después del
 ### 11.9 Web de solo lectura
 
 - **Qué muestra:** la tabla general, los resultados de cada fecha con su resumen y una explicación del recorrido de los datos. No carga ni edita nada.
-- **Tecnología:** Next.js en `web/`, pensada para Vercel (*Root Directory*: `web`).
+- **Tecnología:** Next.js en `web/`, publicada en Vercel (*Root Directory*: `web`) en https://estadisticas-serverless.vercel.app. Cada push a `main` la vuelve a publicar.
 - **Acceso a la API:** la página se arma en el servidor y se guarda una hora. Cada renovación hace 6 pedidos, así que las visitas no consumen el límite de tasa (NFR-02) y la API no necesita CORS. Si la API falla al renovar, se sigue mostrando la última versión buena.
 - **Configuración:** la variable `API_URL`, que solo usa el servidor.
 
@@ -1197,10 +1197,9 @@ Estas decisiones las tomó el documento para cerrar detalles que no estaban en e
 
 ### 13.4 Pendientes
 
-1. Publicar la web en Vercel (sección 11.9).
-2. Borrar los partidos de ejemplo del smoke test (fecha 5 de `liga-profesional` 2026) antes de cargar datos reales de esa misma competición y temporada. Subir otro CSV no los borra (R-13).
-3. Aprobar o descartar D-05.
-4. Confirmar los datos y las estimaciones de precio de la sección 12, y anotar la fecha en que termina el plan gratuito.
+1. Borrar los partidos de ejemplo del smoke test (fecha 5 de `liga-profesional` 2026) antes de cargar datos reales de esa misma competición y temporada. Subir otro CSV no los borra (R-13).
+2. Aprobar o descartar D-05.
+3. Confirmar los datos y las estimaciones de precio de la sección 12, y anotar la fecha en que termina el plan gratuito.
 
 **Criterios en AWS real.** El 2026-12-12 el smoke test terminó en `OK` contra la demo: 5 partidos en `READY` a los 8,2 segundos y una tabla de 10 equipos (RF-16). Las 8 alarmas están en `OK`, los 6 grupos de logs tienen retención de 7 días y el presupuesto existe. Todavía no se probaron en AWS real:
 
@@ -1304,3 +1303,4 @@ Archivo `reports/<upload_id>.json`. Ejemplo de un archivo rechazado por una fech
 | 0.6 | 2026-12-15 | El email de alertas pasa de variable a secreto de GitHub (10.5, 11.5), para que no aparezca en los logs públicos de Deploy. El paquete de las Lambdas deja afuera los metadatos de `pip`, así un cambio de documentación no vuelve a publicar las funciones. |
 | 0.7 | 2026-12-17 | Datos reales del Apertura 2025 argentino en `data/`, con su origen (13.5) y un script para cargarlos (11.7). El smoke test y la carga comparten el cliente de la API (`scripts/demo_api.py`). |
 | 0.8 | 2026-12-17 | Datos reales del Apertura 2025 cargados en AWS. Se agrega una web de solo lectura en `web/` (11.9), que deja de estar entre las exclusiones (1.3). |
+| 0.9 | 2026-12-18 | Web publicada en Vercel (11.9). |

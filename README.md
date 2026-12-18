@@ -7,6 +7,8 @@ API de estadísticas de fútbol que se llena con archivos CSV. Se sube un CSV co
 
 Corre en AWS sin servidores que administrar. El código y la infraestructura están en Python, y cada push a `main` se prueba y se despliega con GitHub Actions.
 
+**Verlo funcionando:** [estadisticas-serverless.vercel.app](https://estadisticas-serverless.vercel.app) muestra la tabla y los resultados del Apertura 2025 argentino, leídos de la API.
+
 ## Cómo funciona
 
 ```mermaid
