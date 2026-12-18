@@ -11,23 +11,9 @@ Corre en AWS sin servidores que administrar. El código y la infraestructura est
 
 ## Cómo funciona
 
-```mermaid
-flowchart TB
-    op([Operador]) -->|POST /uploads| api[API Gateway]
-    op -->|sube el CSV| s3[(S3)]
-    api -->|URL firmada| op
-    s3 --> ingest[Lambda de ingesta]
-    ingest --> matches[(DynamoDB: partidos)]
-    ingest -->|un mensaje por partido| queue[[SQS]]
-    queue --> summary[Lambda de resúmenes]
-    summary --> matches
-    queue -.->|3 intentos fallidos| dlq[[Cola de errores]]
-    cron[EventBridge, una vez por día] --> recalc[Lambda de recálculo]
-    matches --> recalc
-    recalc --> standings[(DynamoDB: tabla)]
-    user([Consumidor]) -->|GET /partidos| api
-    user -->|GET /tabla| api
-```
+![Recorrido de los datos en AWS: del CSV a la tabla y los resultados](docs/img/arquitectura.png)
+
+El diagrama se edita en [docs/img/arquitectura.svg](docs/img/arquitectura.svg).
 
 1. El operador pide una URL firmada y sube el CSV directo a S3. La URL vence a los 5 minutos y limita el tamaño a 1 MB.
 2. La ingesta valida el archivo completo. Si una fila está mal, no guarda ningún partido y deja un reporte con la línea y el motivo.
@@ -106,6 +92,8 @@ npx aws-cdk@2 synth -c github_repo=TorricoFranco/estadisticas-serverless
 ```
 
 ## La web
+
+[![La web con la tabla y los resultados de la fecha 16](docs/img/web.png)](https://estadisticas-serverless.vercel.app)
 
 `web/` tiene una página en Next.js que muestra la tabla y los resultados. Lee la API desde el servidor y guarda la página una hora, así las visitas no le pegan a la API. Necesita Node.js 22 y la URL de la API en `web/.env.local` (ver [web/.env.example](web/.env.example)):
 

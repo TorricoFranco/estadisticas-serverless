@@ -1,0 +1,192 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" width="1600" height="1000" font-family="'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif">
+<defs><marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5f6b7a"/></marker></defs>
+<rect width="1600" height="1000" fill="#ffffff"/>
+<rect x="0" y="0" width="80" height="8" fill="#74acdf"/>
+<rect x="160" y="0" width="80" height="8" fill="#74acdf"/>
+<rect x="320" y="0" width="80" height="8" fill="#74acdf"/>
+<rect x="480" y="0" width="80" height="8" fill="#74acdf"/>
+<rect x="640" y="0" width="80" height="8" fill="#74acdf"/>
+<rect x="800" y="0" width="80" height="8" fill="#74acdf"/>
+<rect x="960" y="0" width="80" height="8" fill="#74acdf"/>
+<rect x="1120" y="0" width="80" height="8" fill="#74acdf"/>
+<rect x="1280" y="0" width="80" height="8" fill="#74acdf"/>
+<rect x="1440" y="0" width="80" height="8" fill="#74acdf"/>
+<text x="40" y="70" font-size="34" font-weight="700" fill="#16191f" text-anchor="start" letter-spacing="0">Cómo viajan los datos en AWS</text>
+<text x="40" y="102" font-size="17" font-weight="400" fill="#545b64" text-anchor="start" letter-spacing="0">Un CSV por fecha entra por la izquierda. La tabla y los resultados salen por la API.</text>
+<text x="1560" y="70" font-size="17" font-weight="700" fill="#16191f" text-anchor="end" letter-spacing="0">Estadísticas de fútbol serverless</text>
+<text x="1560" y="98" font-size="15" font-weight="400" fill="#545b64" text-anchor="end" letter-spacing="0">github.com/TorricoFranco/estadisticas-serverless</text>
+<rect x="250" y="138" width="1320" height="702" rx="16" fill="#f7f9fb" stroke="#d5dbe3" stroke-width="1.5"/>
+<text x="272" y="160" font-size="13" font-weight="700" fill="#545b64" text-anchor="start" letter-spacing="0.5">AWS · us-east-2 (Ohio)</text>
+<rect x="40" y="167" width="170" height="231" rx="10" fill="#ffffff" stroke="#d5dbe3" stroke-width="1.5"/>
+<path d="M50 167h-0a10 10 0 0 0 -10 10v211a10 10 0 0 0 10 10h0" fill="none"/>
+<rect x="40" y="167" width="7" height="231" rx="3.5" fill="#7d8998"/>
+<text x="62" y="191" font-size="12" font-weight="700" fill="#7d8998" text-anchor="start" letter-spacing="0.6">AFUERA</text>
+<text x="62" y="214" font-size="18" font-weight="700" fill="#16191f" text-anchor="start" letter-spacing="0">Operador</text>
+<text x="62" y="235" font-size="14" font-weight="400" fill="#545b64" text-anchor="start" letter-spacing="0">pide la URL (1)</text>
+<text x="62" y="253" font-size="14" font-weight="400" fill="#545b64" text-anchor="start" letter-spacing="0">y sube el CSV (2)</text>
+<rect x="40" y="707" width="170" height="96" rx="10" fill="#ffffff" stroke="#d5dbe3" stroke-width="1.5"/>
+<path d="M50 707h-0a10 10 0 0 0 -10 10v76a10 10 0 0 0 10 10h0" fill="none"/>
+<rect x="40" y="707" width="7" height="96" rx="3.5" fill="#7d8998"/>
+<text x="62" y="731" font-size="12" font-weight="700" fill="#7d8998" text-anchor="start" letter-spacing="0.6">AFUERA</text>
+<text x="62" y="754" font-size="18" font-weight="700" fill="#16191f" text-anchor="start" letter-spacing="0">Web en Vercel</text>
+<text x="62" y="775" font-size="14" font-weight="400" fill="#545b64" text-anchor="start" letter-spacing="0">Next.js, guarda</text>
+<text x="62" y="793" font-size="14" font-weight="400" fill="#545b64" text-anchor="start" letter-spacing="0">la página 1 hora</text>
+<rect x="290" y="167" width="270" height="96" rx="10" fill="#ffffff" stroke="#d5dbe3" stroke-width="1.5"/>
+<path d="M300 167h-0a10 10 0 0 0 -10 10v76a10 10 0 0 0 10 10h0" fill="none"/>
+<rect x="290" y="167" width="7" height="96" rx="3.5" fill="#8c4fff"/>
+<text x="312" y="191" font-size="12" font-weight="700" fill="#8c4fff" text-anchor="start" letter-spacing="0.6">API GATEWAY</text>
+<text x="312" y="214" font-size="18" font-weight="700" fill="#16191f" text-anchor="start" letter-spacing="0">POST /uploads</text>
+<text x="312" y="235" font-size="14" font-weight="400" fill="#545b64" text-anchor="start" letter-spacing="0">solo con firma IAM</text>
+<rect x="640" y="167" width="270" height="96" rx="10" fill="#ffffff" stroke="#d5dbe3" stroke-width="1.5"/>
+<path d="M650 167h-0a10 10 0 0 0 -10 10v76a10 10 0 0 0 10 10h0" fill="none"/>
+<rect x="640" y="167" width="7" height="96" rx="3.5" fill="#ed7100"/>
+<text x="662" y="191" font-size="12" font-weight="700" fill="#ed7100" text-anchor="start" letter-spacing="0.6">AWS LAMBDA</text>
+<text x="662" y="214" font-size="18" font-weight="700" fill="#16191f" text-anchor="start" letter-spacing="0">URL de subida</text>
+<text x="662" y="235" font-size="14" font-weight="400" fill="#545b64" text-anchor="start" letter-spacing="0">firma una URL a S3: vence</text>
+<text x="662" y="253" font-size="14" font-weight="400" fill="#545b64" text-anchor="start" letter-spacing="0">en 5 minutos, hasta 1 MB</text>
+<path d="M560 215 L636 215" fill="none" stroke="#5f6b7a" stroke-width="2" marker-end="url(#head)"/>
+<rect x="290" y="302" width="270" height="96" rx="10" fill="#ffffff" stroke="#d5dbe3" stroke-width="1.5"/>
+<path d="M300 302h-0a10 10 0 0 0 -10 10v76a10 10 0 0 0 10 10h0" fill="none"/>
+<rect x="290" y="302" width="7" height="96" rx="3.5" fill="#7aa116"/>
+<text x="312" y="326" font-size="12" font-weight="700" fill="#7aa116" text-anchor="start" letter-spacing="0.6">AMAZON S3</text>
+<text x="312" y="349" font-size="18" font-weight="700" fill="#16191f" text-anchor="start" letter-spacing="0">Bucket de CSV</text>
+<text x="312" y="370" font-size="14" font-weight="400" fill="#545b64" text-anchor="start" letter-spacing="0">incoming/ dispara la ingesta</text>
+<text x="312" y="388" font-size="14" font-weight="400" fill="#545b64" text-anchor="start" letter-spacing="0">processed/ · rejected/ · reports/</text>
+<rect x="640" y="302" width="270" height="96" rx="10" fill="#ffffff" stroke="#d5dbe3" stroke-width="1.5"/>
+<path d="M650 302h-0a10 10 0 0 0 -10 10v76a10 10 0 0 0 10 10h0" fill="none"/>
+<rect x="640" y="302" width="7" height="96" rx="3.5" fill="#ed7100"/>
+<text x="662" y="326" font-size="12" font-weight="700" fill="#ed7100" text-anchor="start" letter-spacing="0.6">AWS LAMBDA</text>
+<text x="662" y="349" font-size="18" font-weight="700" fill="#16191f" text-anchor="start" letter-spacing="0">Ingesta</text>
+<text x="662" y="370" font-size="14" font-weight="400" fill="#545b64" text-anchor="start" letter-spacing="0">valida el archivo entero: con</text>
+<text x="662" y="388" font-size="14" font-weight="400" fill="#545b64" text-anchor="start" letter-spacing="0">una fila mala, no guarda nada</text>
+<path d="M560 350 L636 350" fill="none" stroke="#5f6b7a" stroke-width="2" marker-end="url(#head)"/>
+<rect x="290" y="437" width="270" height="96" rx="10" fill="#ffffff" stroke="#d5dbe3" stroke-width="1.5"/>
+<path d="M300 437h-0a10 10 0 0 0 -10 10v76a10 10 0 0 0 10 10h0" fill="none"/>
+<rect x="290" y="437" width="7" height="96" rx="3.5" fill="#e7157b"/>
+<text x="312" y="461" font-size="12" font-weight="700" fill="#e7157b" text-anchor="start" letter-spacing="0.6">AMAZON SQS</text>
+<text x="312" y="484" font-size="18" font-weight="700" fill="#16191f" text-anchor="start" letter-spacing="0">Cola de resúmenes</text>
+<text x="312" y="505" font-size="14" font-weight="400" fill="#545b64" text-anchor="start" letter-spacing="0">un mensaje por partido</text>
+<text x="312" y="523" font-size="14" font-weight="400" fill="#545b64" text-anchor="start" letter-spacing="0">hasta 3 intentos</text>
+<rect x="640" y="437" width="270" height="96" rx="10" fill="#ffffff" stroke="#d5dbe3" stroke-width="1.5"/>
+<path d="M650 437h-0a10 10 0 0 0 -10 10v76a10 10 0 0 0 10 10h0" fill="none"/>
+<rect x="640" y="437" width="7" height="96" rx="3.5" fill="#ed7100"/>
+<text x="662" y="461" font-size="12" font-weight="700" fill="#ed7100" text-anchor="start" letter-spacing="0.6">AWS LAMBDA</text>
+<text x="662" y="484" font-size="18" font-weight="700" fill="#16191f" text-anchor="start" letter-spacing="0">Resúmenes</text>
+<text x="662" y="505" font-size="14" font-weight="400" fill="#545b64" text-anchor="start" letter-spacing="0">escribe el resumen</text>
+<text x="662" y="523" font-size="14" font-weight="400" fill="#545b64" text-anchor="start" letter-spacing="0">de cada partido</text>
+<path d="M560 485 L636 485" fill="none" stroke="#5f6b7a" stroke-width="2" marker-end="url(#head)"/>
+<rect x="290" y="572" width="270" height="96" rx="10" fill="#ffffff" stroke="#d5dbe3" stroke-width="1.5"/>
+<path d="M300 572h-0a10 10 0 0 0 -10 10v76a10 10 0 0 0 10 10h0" fill="none"/>
+<rect x="290" y="572" width="7" height="96" rx="3.5" fill="#e7157b"/>
+<text x="312" y="596" font-size="12" font-weight="700" fill="#e7157b" text-anchor="start" letter-spacing="0.6">AMAZON EVENTBRIDGE</text>
+<text x="312" y="619" font-size="18" font-weight="700" fill="#16191f" text-anchor="start" letter-spacing="0">Regla diaria</text>
+<text x="312" y="640" font-size="14" font-weight="400" fill="#545b64" text-anchor="start" letter-spacing="0">todos los días a las 03:00</text>
+<text x="312" y="658" font-size="14" font-weight="400" fill="#545b64" text-anchor="start" letter-spacing="0">(hora argentina)</text>
+<rect x="640" y="572" width="270" height="96" rx="10" fill="#ffffff" stroke="#d5dbe3" stroke-width="1.5"/>
+<path d="M650 572h-0a10 10 0 0 0 -10 10v76a10 10 0 0 0 10 10h0" fill="none"/>
+<rect x="640" y="572" width="7" height="96" rx="3.5" fill="#ed7100"/>
+<text x="662" y="596" font-size="12" font-weight="700" fill="#ed7100" text-anchor="start" letter-spacing="0.6">AWS LAMBDA</text>
+<text x="662" y="619" font-size="18" font-weight="700" fill="#16191f" text-anchor="start" letter-spacing="0">Recálculo</text>
+<text x="662" y="640" font-size="14" font-weight="400" fill="#545b64" text-anchor="start" letter-spacing="0">lee los partidos y arma</text>
+<text x="662" y="658" font-size="14" font-weight="400" fill="#545b64" text-anchor="start" letter-spacing="0">la tabla de posiciones</text>
+<path d="M560 620 L636 620" fill="none" stroke="#5f6b7a" stroke-width="2" marker-end="url(#head)"/>
+<rect x="290" y="707" width="270" height="96" rx="10" fill="#ffffff" stroke="#d5dbe3" stroke-width="1.5"/>
+<path d="M300 707h-0a10 10 0 0 0 -10 10v76a10 10 0 0 0 10 10h0" fill="none"/>
+<rect x="290" y="707" width="7" height="96" rx="3.5" fill="#8c4fff"/>
+<text x="312" y="731" font-size="12" font-weight="700" fill="#8c4fff" text-anchor="start" letter-spacing="0.6">API GATEWAY</text>
+<text x="312" y="754" font-size="18" font-weight="700" fill="#16191f" text-anchor="start" letter-spacing="0">GET /partidos · /tabla</text>
+<text x="312" y="775" font-size="14" font-weight="400" fill="#545b64" text-anchor="start" letter-spacing="0">públicas, hasta 5 pedidos</text>
+<text x="312" y="793" font-size="14" font-weight="400" fill="#545b64" text-anchor="start" letter-spacing="0">por segundo</text>
+<rect x="640" y="707" width="270" height="96" rx="10" fill="#ffffff" stroke="#d5dbe3" stroke-width="1.5"/>
+<path d="M650 707h-0a10 10 0 0 0 -10 10v76a10 10 0 0 0 10 10h0" fill="none"/>
+<rect x="640" y="707" width="7" height="96" rx="3.5" fill="#ed7100"/>
+<text x="662" y="731" font-size="12" font-weight="700" fill="#ed7100" text-anchor="start" letter-spacing="0.6">AWS LAMBDA</text>
+<text x="662" y="754" font-size="18" font-weight="700" fill="#16191f" text-anchor="start" letter-spacing="0">Lectura</text>
+<text x="662" y="775" font-size="14" font-weight="400" fill="#545b64" text-anchor="start" letter-spacing="0">leen partidos y tabla</text>
+<text x="662" y="793" font-size="14" font-weight="400" fill="#545b64" text-anchor="start" letter-spacing="0">y responden en JSON</text>
+<path d="M560 755 L636 755" fill="none" stroke="#5f6b7a" stroke-width="2" marker-end="url(#head)"/>
+<rect x="990" y="302" width="250" height="501" rx="10" fill="#ffffff" stroke="#d5dbe3" stroke-width="1.5"/>
+<rect x="990" y="302" width="7" height="501" rx="3.5" fill="#c925d1"/>
+<text x="1012" y="326" font-size="12" font-weight="700" fill="#c925d1" text-anchor="start" letter-spacing="0.6">AMAZON DYNAMODB</text>
+<rect x="1008" y="342" width="214" height="192" rx="8" fill="#fbf3fc" stroke="#efd3f2"/>
+<text x="1024" y="372" font-size="18" font-weight="700" fill="#16191f" text-anchor="start" letter-spacing="0">Partidos</text>
+<text x="1024" y="394" font-size="13" font-weight="600" fill="#c925d1" text-anchor="start" letter-spacing="0">estadisticas-matches</text>
+<text x="1024" y="420" font-size="14" font-weight="400" fill="#545b64" text-anchor="start" letter-spacing="0">resultado, resumen</text>
+<text x="1024" y="438" font-size="14" font-weight="400" fill="#545b64" text-anchor="start" letter-spacing="0">y estado de cada uno</text>
+<rect x="1008" y="562" width="214" height="236" rx="8" fill="#fbf3fc" stroke="#efd3f2"/>
+<text x="1024" y="592" font-size="18" font-weight="700" fill="#16191f" text-anchor="start" letter-spacing="0">Tabla</text>
+<text x="1024" y="614" font-size="13" font-weight="600" fill="#c925d1" text-anchor="start" letter-spacing="0">estadisticas-standings</text>
+<text x="1024" y="640" font-size="14" font-weight="400" fill="#545b64" text-anchor="start" letter-spacing="0">puntos, goles y posición</text>
+<text x="1024" y="658" font-size="14" font-weight="400" fill="#545b64" text-anchor="start" letter-spacing="0">de cada equipo</text>
+<path d="M910 350 L986 350" fill="none" stroke="#5f6b7a" stroke-width="2" marker-end="url(#head)"/>
+<path d="M910 485 L986 485" fill="none" stroke="#5f6b7a" stroke-width="2" marker-end="url(#head)"/>
+<path d="M910 620 L986 620" fill="none" stroke="#5f6b7a" stroke-width="2" marker-end="url(#head)"/>
+<path d="M910 755 L986 755" fill="none" stroke="#5f6b7a" stroke-width="2" marker-end="url(#head)"/>
+<path d="M700 398 L700 417 L425 417 L425 433" fill="none" stroke="#5f6b7a" stroke-width="2" marker-end="url(#head)"/>
+<path d="M210 215 L286 215" fill="none" stroke="#5f6b7a" stroke-width="2" marker-end="url(#head)"/>
+<path d="M210 350 L286 350" fill="none" stroke="#5f6b7a" stroke-width="2" marker-end="url(#head)"/>
+<path d="M210 755 L286 755" fill="none" stroke="#5f6b7a" stroke-width="2" marker-end="url(#head)"/>
+<circle cx="250" cy="215" r="13" fill="#232f3e"/>
+<text x="250" y="220" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle" letter-spacing="0">1</text>
+<circle cx="250" cy="350" r="13" fill="#232f3e"/>
+<text x="250" y="355" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle" letter-spacing="0">2</text>
+<circle cx="950" cy="350" r="13" fill="#232f3e"/>
+<text x="950" y="355" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle" letter-spacing="0">4</text>
+<circle cx="562" cy="417" r="13" fill="#232f3e"/>
+<text x="562" y="422" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle" letter-spacing="0">5</text>
+<circle cx="600" cy="485" r="13" fill="#232f3e"/>
+<text x="600" y="490" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle" letter-spacing="0">6</text>
+<circle cx="600" cy="620" r="13" fill="#232f3e"/>
+<text x="600" y="625" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle" letter-spacing="0">7</text>
+<circle cx="250" cy="755" r="13" fill="#232f3e"/>
+<text x="250" y="760" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle" letter-spacing="0">8</text>
+<circle cx="600" cy="350" r="13" fill="#232f3e"/>
+<text x="600" y="355" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle" letter-spacing="0">3</text>
+<text x="1300" y="288" font-size="13" font-weight="700" fill="#545b64" text-anchor="start" letter-spacing="0.6">SI ALGO FALLA</text>
+<rect x="1300" y="302" width="240" height="96" rx="10" fill="#ffffff" stroke="#d5dbe3" stroke-width="1.5"/>
+<path d="M1310 302h-0a10 10 0 0 0 -10 10v76a10 10 0 0 0 10 10h0" fill="none"/>
+<rect x="1300" y="302" width="7" height="96" rx="3.5" fill="#e7157b"/>
+<text x="1322" y="326" font-size="12" font-weight="700" fill="#e7157b" text-anchor="start" letter-spacing="0.6">AMAZON SQS</text>
+<text x="1322" y="349" font-size="18" font-weight="700" fill="#16191f" text-anchor="start" letter-spacing="0">Cola de errores</text>
+<text x="1322" y="370" font-size="14" font-weight="400" fill="#545b64" text-anchor="start" letter-spacing="0">lo que falló 3 veces</text>
+<text x="1322" y="388" font-size="14" font-weight="400" fill="#545b64" text-anchor="start" letter-spacing="0">queda 14 días para revisar</text>
+<rect x="1300" y="437" width="240" height="96" rx="10" fill="#ffffff" stroke="#d5dbe3" stroke-width="1.5"/>
+<path d="M1310 437h-0a10 10 0 0 0 -10 10v76a10 10 0 0 0 10 10h0" fill="none"/>
+<rect x="1300" y="437" width="7" height="96" rx="3.5" fill="#e7157b"/>
+<text x="1322" y="461" font-size="12" font-weight="700" fill="#e7157b" text-anchor="start" letter-spacing="0.6">AMAZON CLOUDWATCH</text>
+<text x="1322" y="484" font-size="18" font-weight="700" fill="#16191f" text-anchor="start" letter-spacing="0">8 alarmas</text>
+<text x="1322" y="505" font-size="14" font-weight="400" fill="#545b64" text-anchor="start" letter-spacing="0">errores, respuestas 5xx</text>
+<text x="1322" y="523" font-size="14" font-weight="400" fill="#545b64" text-anchor="start" letter-spacing="0">y mensajes en la cola</text>
+<rect x="1300" y="572" width="240" height="96" rx="10" fill="#ffffff" stroke="#d5dbe3" stroke-width="1.5"/>
+<path d="M1310 572h-0a10 10 0 0 0 -10 10v76a10 10 0 0 0 10 10h0" fill="none"/>
+<rect x="1300" y="572" width="7" height="96" rx="3.5" fill="#e7157b"/>
+<text x="1322" y="596" font-size="12" font-weight="700" fill="#e7157b" text-anchor="start" letter-spacing="0.6">AMAZON SNS</text>
+<text x="1322" y="619" font-size="18" font-weight="700" fill="#16191f" text-anchor="start" letter-spacing="0">Aviso por email</text>
+<text x="1322" y="640" font-size="14" font-weight="400" fill="#545b64" text-anchor="start" letter-spacing="0">le llega al operador</text>
+<text x="1322" y="658" font-size="14" font-weight="400" fill="#545b64" text-anchor="start" letter-spacing="0">apenas salta una alarma</text>
+<rect x="1300" y="707" width="240" height="96" rx="10" fill="#f1f3f6" stroke="#d5dbe3" stroke-width="1.5"/>
+<path d="M1310 707h-0a10 10 0 0 0 -10 10v76a10 10 0 0 0 10 10h0" fill="none"/>
+<rect x="1300" y="707" width="7" height="96" rx="3.5" fill="#7d8998"/>
+<text x="1322" y="731" font-size="12" font-weight="700" fill="#7d8998" text-anchor="start" letter-spacing="0.6">SIEMPRE</text>
+<text x="1322" y="754" font-size="18" font-weight="700" fill="#16191f" text-anchor="start" letter-spacing="0">Logs y costos</text>
+<text x="1322" y="775" font-size="14" font-weight="400" fill="#545b64" text-anchor="start" letter-spacing="0">logs 7 días en CloudWatch</text>
+<text x="1322" y="793" font-size="14" font-weight="400" fill="#545b64" text-anchor="start" letter-spacing="0">presupuesto de USD 1/mes</text>
+<path d="M1420 398 L1420 433" fill="none" stroke="#5f6b7a" stroke-width="2" marker-end="url(#head)"/>
+<path d="M1420 533 L1420 568" fill="none" stroke="#5f6b7a" stroke-width="2" marker-end="url(#head)"/>
+<text x="40" y="884" font-size="13" font-weight="700" fill="#545b64" text-anchor="start" letter-spacing="0.6">DESPLIEGUE</text>
+<rect x="40" y="900" width="350" height="62" rx="31" fill="#232f3e"/>
+<text x="68" y="927" font-size="17" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="0">push a main</text>
+<text x="68" y="949" font-size="14" font-weight="400" fill="#c9d1db" text-anchor="start" letter-spacing="0">en GitHub</text>
+<rect x="430" y="900" width="350" height="62" rx="31" fill="#232f3e"/>
+<text x="458" y="927" font-size="17" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="0">GitHub Actions</text>
+<text x="458" y="949" font-size="14" font-weight="400" fill="#c9d1db" text-anchor="start" letter-spacing="0">ruff, pytest y cdk synth</text>
+<path d="M392 931 L426 931" fill="none" stroke="#5f6b7a" stroke-width="2" marker-end="url(#head)"/>
+<rect x="820" y="900" width="350" height="62" rx="31" fill="#232f3e"/>
+<text x="848" y="927" font-size="17" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="0">OIDC</text>
+<text x="848" y="949" font-size="14" font-weight="400" fill="#c9d1db" text-anchor="start" letter-spacing="0">credenciales temporales, sin claves</text>
+<path d="M782 931 L816 931" fill="none" stroke="#5f6b7a" stroke-width="2" marker-end="url(#head)"/>
+<rect x="1210" y="900" width="350" height="62" rx="31" fill="#232f3e"/>
+<text x="1238" y="927" font-size="17" font-weight="700" fill="#ffffff" text-anchor="start" letter-spacing="0">AWS CDK</text>
+<text x="1238" y="949" font-size="14" font-weight="400" fill="#c9d1db" text-anchor="start" letter-spacing="0">crea todo con CloudFormation</text>
+<path d="M1172 931 L1206 931" fill="none" stroke="#5f6b7a" stroke-width="2" marker-end="url(#head)"/>
+</svg>
